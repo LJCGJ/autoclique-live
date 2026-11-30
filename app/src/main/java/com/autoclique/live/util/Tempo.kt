@@ -23,17 +23,23 @@ object Tempo {
     fun segundosParaMs(texto: String?): Long? {
         val limpo = texto?.trim()?.replace(',', '.') ?: return null
         val segundos = limpo.toDoubleOrNull() ?: return null
-        if (segundos <= 0.0) return null
-        return (segundos * 1000.0).toLong().coerceAtLeast(MIN_MS)
+        // "NaN" e "Infinity" passam pelo toDoubleOrNull, mas não são um tempo.
+        if (!segundos.isFinite() || segundos <= 0.0) return null
+        // Arredonda em vez de truncar: 1,005 * 1000 dá 1004,999… em ponto flutuante.
+        return Math.round(segundos * 1000.0).coerceAtLeast(MIN_MS)
     }
 
-    /** 1500 ms -> "1,5" (sem zeros à toa: 1000 vira "1"). */
+    /**
+     * 1500 ms -> "1,5" (sem zeros à toa: 1000 vira "1").
+     * Três casas: é a precisão do próprio milissegundo, então abrir e salvar um
+     * ponto nunca muda o intervalo (125 ms aparece como "0,125", não "0,13").
+     */
     fun msParaSegundos(ms: Long): String {
         val segundos = ms / 1000.0
         return if (segundos == segundos.toLong().toDouble()) {
             segundos.toLong().toString()
         } else {
-            String.format(locale, "%.2f", segundos).trimEnd('0').trimEnd(',').trimEnd('.')
+            String.format(locale, "%.3f", segundos).trimEnd('0').trimEnd(',').trimEnd('.')
         }
     }
 

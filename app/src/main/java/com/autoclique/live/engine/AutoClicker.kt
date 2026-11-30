@@ -1,6 +1,7 @@
 package com.autoclique.live.engine
 
 import android.content.Context
+import android.os.PowerManager
 import android.os.SystemClock
 import android.util.Log
 import com.autoclique.live.R
@@ -45,6 +46,12 @@ object AutoClicker {
     private const val SCREEN_CHECK_MS = 1000L
     private const val COLOR_WAIT_WARNING_MS = 15000L
     private const val TARGET_SETTLE_MS = 300L
+
+    /** Com a tela apagada não há o que tocar: reconfere devagar para poupar bateria. */
+    private const val SCREEN_OFF_CHECK_MS = 500L
+
+    /** Toques seguidos recusados pelo Android até o bot desistir sozinho. */
+    private const val MAX_FAILED_GESTURES = 10
 
     private val scope = CoroutineScope(Dispatchers.Main + SupervisorJob())
     private val sessionLock = Mutex()
@@ -129,7 +136,11 @@ object AutoClicker {
                 }
             }
         }
-        say(app.getString(if (MainActivity.isVisible) R.string.msg_open_target_to_start else R.string.msg_started))
+        say(app.getString(when {
+            MainActivity.isVisible && MainActivity.isSplitScreen -> R.string.msg_split_screen
+            MainActivity.isVisible -> R.string.msg_open_target_to_start
+            else -> R.string.msg_started
+        }))
     }
 
     @Synchronized
@@ -144,7 +155,11 @@ object AutoClicker {
     }
 
     private suspend fun loop(ctx: Context, bot: Bot) {
-        var runStarted: Long? = null
+        // O limite de tempo conta só o tempo em que o bot pode de fato tocar:
+        // pausas (app aberto, tela apagada) não gastam o limite.
+        var activeSince: Long? = null
+        var activeBefore = 0L
+        val power = ctx.getSystemService(PowerManager::class.java)
         val schedule = TapSchedule()
         val colorWaitSince = mutableMapOf<String, Long>()
         var screen = ScreenCapture.realSize(ctx)
@@ -164,15 +179,19 @@ object AutoClicker {
             }
 
             val now = SystemClock.elapsedRealtime()
-            val started = runStarted
-            if (started != null && bot.timeLimitSeconds > 0 && now - started >= bot.timeLimitSeconds * 1000L) {
+            val activeMs = activeBefore + (activeSince?.let { now - it } ?: 0L)
+            if (bot.timeLimitSeconds > 0 && activeMs >= bot.timeLimitSeconds * 1000L) {
                 say(ctx.getString(R.string.msg_time_limit_reached))
                 return
             }
-            if (MainActivity.isVisible) {
-                // Enquanto o usuário mexe nos próprios controles, não toque neles.
+            val screenOff = power?.isInteractive == false
+            if (MainActivity.isVisible || screenOff) {
+                // Enquanto o usuário mexe nos próprios controles, não toque neles;
+                // com a tela apagada, o toque cairia na tela de bloqueio.
+                activeSince?.let { activeBefore += now - it }
+                activeSince = null
                 colorWaitSince.clear()
-                delay(TICK_MS)
+                delay(if (screenOff) SCREEN_OFF_CHECK_MS else TICK_MS)
                 continue
             }
             // Espere a troca de janelas antes de enviar o primeiro toque ao alvo.
@@ -181,7 +200,7 @@ object AutoClicker {
                 delay(settleRemaining)
                 continue
             }
-            if (started == null) runStarted = now
+            if (activeSince == null) activeSince = now
 
             if (screenDirty || now - lastScreenCheck >= SCREEN_CHECK_MS) {
                 lastScreenCheck = now
@@ -250,8 +269,13 @@ object AutoClicker {
                         say(ctx.getString(R.string.msg_tap_limit_reached, bot.tapLimit))
                         return
                     }
-                } else if (++failedGestures == 3) {
-                    say(ctx.getString(R.string.msg_tap_failed))
+                } else {
+                    failedGestures++
+                    if (failedGestures == 3) say(ctx.getString(R.string.msg_tap_failed))
+                    if (failedGestures >= MAX_FAILED_GESTURES) {
+                        say(ctx.getString(R.string.msg_tap_failed_stopped))
+                        return
+                    }
                 }
                 // Revalida pontos, cor e dimensões após cada espera pelo Android.
                 break

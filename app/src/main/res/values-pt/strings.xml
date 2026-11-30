@@ -109,6 +109,8 @@
     <string name="msg_open_target_to_start">Clicador pronto. Abra a tela onde você quer tocar.</string>
     <string name="msg_clicker_error">O clicador parou após um erro. Tente iniciar novamente.</string>
     <string name="msg_tap_failed">O Android não conseguiu concluir vários toques. Confira a tela de destino e tente novamente.</string>
+    <string name="msg_tap_failed_stopped">Clicador parado: o Android continuou recusando os toques.</string>
+    <string name="msg_split_screen">Clicador pronto, mas ele fica em pausa enquanto o AutoClique estiver visível. Saia da tela dividida ou abra o alvo em tela cheia.</string>
     <string name="msg_tap_limit_reached">O bot atingiu o limite de %1$d toque(s) e parou.</string>
     <string name="msg_time_limit_reached">O bot atingiu o limite de tempo e parou.</string>
     <string name="msg_capture_lost">O compartilhamento de tela foi encerrado. Os pontos com gatilho por cor estão pausados.</string>
