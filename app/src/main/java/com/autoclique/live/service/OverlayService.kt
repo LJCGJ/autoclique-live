@@ -42,6 +42,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlin.math.abs
@@ -431,10 +432,11 @@ class OverlayService : Service() {
 
     private fun observeEngine() {
         scope.launch {
-            AutoClicker.running.collectLatest { running ->
-                paintBubble(running)
-                pushNotification(running, AutoClicker.clickCount.value)
-            }
+            combine(AutoClicker.running, AutoClicker.capturePermissionNeeded) { running, _ -> running }
+                .collectLatest { running ->
+                    paintBubble(running)
+                    pushNotification(running, AutoClicker.clickCount.value)
+                }
         }
         scope.launch {
             while (isActive) {
@@ -480,11 +482,13 @@ class OverlayService : Service() {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
 
-        return NotificationCompat.Builder(this, Notifs.CHANNEL_OVERLAY)
+        val needsCapture = running && AutoClicker.capturePermissionNeeded.value
+        val notification = NotificationCompat.Builder(this, Notifs.CHANNEL_OVERLAY)
             .setSmallIcon(R.drawable.ic_stat_click)
             .setContentTitle(getString(R.string.app_name))
             .setContentText(
-                if (running) getString(R.string.notif_running, clicks)
+                if (needsCapture) getString(R.string.status_capture_required)
+                else if (running) getString(R.string.notif_running, clicks)
                 else if (clicks > 0) getString(R.string.status_stopped_count, clicks)
                 else getString(R.string.notif_idle)
             )
@@ -493,6 +497,15 @@ class OverlayService : Service() {
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .setContentIntent(open)
             .addAction(0, if (running) getString(R.string.stop) else getString(R.string.start), toggle)
+        if (needsCapture) {
+            val reauthorize = PendingIntent.getActivity(
+                this, 3,
+                ProjectionRequestActivity.reauthorizeIntent(this),
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+            )
+            notification.addAction(0, getString(R.string.reauthorize_capture), reauthorize)
+        }
+        return notification
             .addAction(0, getString(R.string.notif_close), close)
             .build()
     }

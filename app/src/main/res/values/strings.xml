@@ -32,6 +32,8 @@
     <string name="status_stopped">Stopped</string>
     <string name="status_waiting_for_target">Open the target screen · Confirmed taps: %1$d</string>
     <string name="status_stopped_count">Stopped · Confirmed taps: %1$d</string>
+    <string name="status_capture_required">Screen capture ended. Authorize it again to resume color triggers.</string>
+    <string name="reauthorize_capture">Authorize again</string>
 
     <string name="perm_title">Required permissions</string>
     <string name="perm_accessibility">Accessibility (to tap the screen)</string>

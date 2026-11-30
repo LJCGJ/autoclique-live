@@ -7,10 +7,12 @@ import android.media.projection.MediaProjectionConfig
 import android.media.projection.MediaProjectionManager
 import android.os.Build
 import android.os.Bundle
+import android.os.SystemClock
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
+import com.autoclique.live.engine.AutoClicker
 
 /**
  * Tela invisível cuja única função é pedir a permissão de captura de tela.
@@ -20,20 +22,40 @@ class ProjectionRequestActivity : AppCompatActivity() {
 
     companion object {
         private const val EXTRA_AUTO_START = "autoStart"
+        private const val ACTION_REAUTHORIZE = "com.autoclique.live.REAUTHORIZE_CAPTURE"
+
+        private var activeRequest: Any? = null
+        val isRequestInProgress: Boolean get() = activeRequest != null
+
+        var lastFinishedAtMs = 0L
+            private set
 
         fun request(ctx: Context, autoStart: Boolean) {
-            val i = Intent(ctx, ProjectionRequestActivity::class.java)
-                .putExtra(EXTRA_AUTO_START, autoStart)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-            ctx.startActivity(i)
+            if (isRequestInProgress) return
+            ctx.startActivity(requestIntent(ctx).putExtra(EXTRA_AUTO_START, autoStart))
         }
+
+        fun reauthorizeIntent(ctx: Context): Intent = requestIntent(ctx).setAction(ACTION_REAUTHORIZE)
+
+        private fun requestIntent(ctx: Context): Intent =
+            Intent(ctx, ProjectionRequestActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
     }
 
+    private val requestToken = Any()
     private lateinit var launcher: ActivityResultLauncher<Intent>
     private var autoStart = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (intent.action == ACTION_REAUTHORIZE &&
+            (!AutoClicker.capturePermissionNeeded.value || ScreenCapture.ready)
+        ) {
+            finish()
+            return
+        }
+        activeRequest = requestToken
+        AutoClicker.pauseTiming()
         autoStart = intent.getBooleanExtra(EXTRA_AUTO_START, false)
 
         launcher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
@@ -60,5 +82,13 @@ class ProjectionRequestActivity : AppCompatActivity() {
                 launcher.launch(request)
             }.onFailure { finish() }
         }
+    }
+
+    override fun onDestroy() {
+        if (activeRequest === requestToken) {
+            lastFinishedAtMs = SystemClock.elapsedRealtime()
+            activeRequest = null
+        }
+        super.onDestroy()
     }
 }
