@@ -15,6 +15,7 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:labelFor="@+id/etName"
             android:text="@string/field_name"
             android:textSize="12sp" />
 

@@ -140,7 +140,7 @@ class MainActivity : AppCompatActivity() {
             val qtd = PointStore.pontosDoBot(bot.id).size
             AlertDialog.Builder(this)
                 .setTitle(R.string.bot_excluir_titulo)
-                .setMessage(getString(R.string.bot_excluir_msg, bot.name, qtd))
+                .setMessage(resources.getQuantityString(R.plurals.bot_excluir_msg, qtd, bot.name, qtd))
                 .setNegativeButton(R.string.cancel, null)
                 .setPositiveButton(R.string.delete) { _, _ ->
                     if (AutoClicker.running.value) AutoClicker.stop()

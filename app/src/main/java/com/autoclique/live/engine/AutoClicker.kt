@@ -311,7 +311,7 @@ object AutoClicker {
                     failedGestures = 0
                     _clickCount.value += 1
                     if (bot.tapLimit > 0 && _clickCount.value >= bot.tapLimit) {
-                        say(ctx.getString(R.string.msg_tap_limit_reached, bot.tapLimit))
+                        say(ctx.resources.getQuantityString(R.plurals.msg_tap_limit_reached, bot.tapLimit, bot.tapLimit))
                         return
                     }
                 } else {

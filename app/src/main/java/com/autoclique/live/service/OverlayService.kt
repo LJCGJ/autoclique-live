@@ -182,6 +182,9 @@ class OverlayService : Service() {
             }
         }
 
+        // O clique passa pelo performClick para o TalkBack e o acesso por
+        // interruptor também conseguirem ligar e desligar o bot pela bolha.
+        b.root.setOnClickListener { AutoClicker.toggle(this@OverlayService) }
         b.root.setOnTouchListener(object : View.OnTouchListener {
             private var startX = 0
             private var startY = 0
@@ -211,7 +214,7 @@ class OverlayService : Service() {
                         return true
                     }
                     MotionEvent.ACTION_UP -> {
-                        if (!dragged) AutoClicker.toggle(this@OverlayService)
+                        if (!dragged) v.performClick()
                         return true
                     }
                 }
@@ -247,6 +250,7 @@ class OverlayService : Service() {
     private fun paintBubble(running: Boolean) {
         val b = bubble ?: return
         b.bubbleLabel.text = if (running) "❚❚" else "▶"
+        b.root.contentDescription = getString(if (running) R.string.bubble_stop else R.string.bubble_start)
         val color = ContextCompat.getColor(this, if (running) R.color.running else R.color.idle)
         // mutate() para não alterar o drawable compartilhado do recurso.
         val bg = b.bubbleLabel.background?.mutate()
@@ -488,7 +492,7 @@ class OverlayService : Service() {
             .setContentTitle(getString(R.string.app_name))
             .setContentText(
                 if (needsCapture) getString(R.string.status_capture_required)
-                else if (running) getString(R.string.notif_running, clicks)
+                else if (running) resources.getQuantityString(R.plurals.notif_running, clicks, clicks)
                 else if (clicks > 0) getString(R.string.status_stopped_count, clicks)
                 else getString(R.string.notif_idle)
             )
