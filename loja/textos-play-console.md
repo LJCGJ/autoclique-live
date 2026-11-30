@@ -35,7 +35,8 @@ CONTROLE SIMPLES
 • Intervalos em segundos, com a taxa de cliques por segundo calculada na hora
 • Botão flutuante para ligar e desligar sem voltar ao app
 • Notificação permanente enquanto está ativo, para você sempre saber e poder parar
-• Pausa automática se a tela girar, evitando toques em lugar errado
+• Pausa automática se a tela girar ou apagar, evitando toques em lugar errado
+• Parada automática por bot: limite de toques ou de tempo de execução
 
 PRIVACIDADE
 • Não coleta, não armazena e não compartilha nenhum dado pessoal

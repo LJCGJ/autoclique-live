@@ -46,6 +46,8 @@ class TempoTest {
         assertNull(Tempo.segundosParaMs(null))
         assertNull(Tempo.segundosParaMs("0"))
         assertNull(Tempo.segundosParaMs("-3"))
+        assertNull(Tempo.segundosParaMs("NaN"))
+        assertNull(Tempo.segundosParaMs("Infinity"))
     }
 
     @Test
@@ -63,11 +65,12 @@ class TempoTest {
         assertEquals("0,25", Tempo.msParaSegundos(250L))
         assertEquals("0,2", Tempo.msParaSegundos(200L))
         assertEquals("0,05", Tempo.msParaSegundos(50L))
+        assertEquals("0,125", Tempo.msParaSegundos(125L))
     }
 
     @Test
     fun `ida e volta preserva o valor`() {
-        for (ms in listOf(50L, 200L, 250L, 500L, 1000L, 1500L, 2500L, 30000L)) {
+        for (ms in listOf(50L, 55L, 125L, 200L, 250L, 500L, 1000L, 1005L, 1234L, 1500L, 2500L, 30000L)) {
             val texto = Tempo.msParaSegundos(ms)
             assertEquals("falhou em $ms ms", ms, Tempo.segundosParaMs(texto))
         }

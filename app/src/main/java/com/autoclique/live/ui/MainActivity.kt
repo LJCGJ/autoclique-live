@@ -2,6 +2,7 @@ package com.autoclique.live.ui
 
 import android.Manifest
 import android.content.Intent
+import android.content.res.Configuration
 import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
@@ -53,6 +54,11 @@ class MainActivity : AppCompatActivity() {
             private set
 
         var lastHiddenAtMs = 0L
+            private set
+
+        /** Em tela dividida o app fica visível o tempo todo, então o clicador nunca sairia da pausa. */
+        @Volatile
+        var isSplitScreen = false
             private set
     }
 
@@ -270,7 +276,15 @@ class MainActivity : AppCompatActivity() {
 
     override fun onStart() {
         super.onStart()
-        if (::b.isInitialized) isVisible = true
+        if (::b.isInitialized) {
+            isSplitScreen = isInMultiWindowMode
+            isVisible = true
+        }
+    }
+
+    override fun onMultiWindowModeChanged(isInMultiWindowMode: Boolean, newConfig: Configuration) {
+        super.onMultiWindowModeChanged(isInMultiWindowMode, newConfig)
+        isSplitScreen = isInMultiWindowMode
     }
 
     override fun onResume() {

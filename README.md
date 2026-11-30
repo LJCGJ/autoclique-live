@@ -61,6 +61,15 @@ Toque em **Iniciar** (ou na bolha flutuante). A bolha fica verde enquanto está 
 
 **Encerrar** fecha tudo: laço de cliques, bolha e leitura de tela.
 
+### Parada automática
+
+O botão **Limites**, ao lado do bot selecionado, define quando ele deve parar sozinho:
+
+- **Toques confirmados** — para ao atingir esse número de toques que o Android confirmou.
+- **Tempo de execução** — para depois desse tempo, em segundos. Só conta o tempo em que o bot pode tocar: pausas com o AutoClique aberto ou com a tela apagada não gastam o limite.
+
+Campo vazio ou 0 significa sem limite. A mudança vale a partir da próxima vez que você iniciar o bot.
+
 ---
 
 ## Detalhes que importam na prática
@@ -70,6 +79,10 @@ Toque em **Iniciar** (ou na bolha flutuante). A bolha fica verde enquanto está 
 **A bolha rouba toques.** A bolha fica acima de tudo, então um toque injetado embaixo dela cairia nela. Ao iniciar, o app detecta isso e afasta a bolha sozinho, avisando por um toast.
 
 **Gatilho por cor e o indicador de gravação.** Enquanto a captura estiver ativa o Android mostra o ícone de "gravando tela". É o sistema avisando, não o app enviando nada — nenhuma imagem é salva nem sai do aparelho. A leitura é de uma janelinha de 3×3 pixels em volta do ponto, e a média evita que gradiente e antialiasing façam a cor oscilar.
+
+**Tela apagada.** Com a tela apagada ou bloqueada o bot fica em pausa e retoma sozinho quando você a liga de novo.
+
+**Tela dividida.** O bot não toca enquanto a janela do AutoClique está visível, para não acertar os próprios controles. Em tela dividida ela fica visível o tempo todo — use o app alvo em tela cheia.
 
 **Consumo.** O laço acorda a cada 30 ms para conferir os relógios; o custo real é baixo. O gatilho por cor lê o último quadro já disponível em memória, sem copiar a tela.
 
@@ -119,6 +132,8 @@ Nenhuma permissão de internet é declarada — o app não tem como enviar nada 
 **Gravei a cor mas nunca clica.** Aumente a tolerância. Se o botão tiver animação ou brilho pulsante, a cor varia bastante — 20–25% costuma resolver. Também vale remarcar a cor com o botão bem visível na tela.
 
 **Clica sozinho na hora errada.** Tolerância alta demais, ou o ponto caiu num lugar cuja cor de fundo é parecida com a do botão. Diminua a tolerância ou marque um pixel mais característico do botão.
+
+**"Clicador parado: o Android continuou recusando os toques".** Depois de 10 toques recusados em sequência o bot desiste para não gastar bateria. Confira se o serviço de Acessibilidade continua ativo e se o app alvo aceita toques sintéticos.
 
 **O toque não faz nada em um app específico.** Alguns apps (bancos, jogos anticheat) bloqueiam toques sintéticos e telas com `FLAG_SECURE` não podem ser lidas pela captura. Não há contorno.
 

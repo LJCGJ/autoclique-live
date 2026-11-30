@@ -117,6 +117,8 @@
     <string name="msg_open_target_to_start">Clicker ready. Open the screen you want to tap.</string>
     <string name="msg_clicker_error">The clicker stopped after an error. Try starting it again.</string>
     <string name="msg_tap_failed">Android could not complete several taps. Check the target screen and try again.</string>
+    <string name="msg_tap_failed_stopped">Clicker stopped: Android kept refusing the taps.</string>
+    <string name="msg_split_screen">Clicker ready, but it stays paused while AutoClique is visible. Leave split screen or open the target in full screen.</string>
     <string name="msg_tap_limit_reached">Stopped at the tap limit: %1$d.</string>
     <string name="msg_time_limit_reached">Stopped at the time limit.</string>
     <string name="msg_capture_lost">Screen sharing ended. Color-triggered points are paused.</string>
