@@ -3,7 +3,9 @@ package com.autoclique.live.capture
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
+import android.media.projection.MediaProjectionConfig
 import android.media.projection.MediaProjectionManager
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
@@ -47,8 +49,16 @@ class ProjectionRequestActivity : AppCompatActivity() {
             overridePendingTransition(0, 0)
         }
 
-        val mgr = getSystemService(MediaProjectionManager::class.java)
-        runCatching { launcher.launch(mgr.createScreenCaptureIntent()) }
-            .onFailure { finish() }
+        if (savedInstanceState == null) {
+            val mgr = getSystemService(MediaProjectionManager::class.java)
+            runCatching {
+                val request = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                    mgr.createScreenCaptureIntent(MediaProjectionConfig.createConfigForDefaultDisplay())
+                } else {
+                    mgr.createScreenCaptureIntent()
+                }
+                launcher.launch(request)
+            }.onFailure { finish() }
+        }
     }
 }

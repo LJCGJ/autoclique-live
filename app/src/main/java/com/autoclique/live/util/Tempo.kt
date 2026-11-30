@@ -40,18 +40,18 @@ object Tempo {
     /** "a cada 1,5 s" -> "0,67 clique/s". Texto pronto para exibir. */
     fun cliquesPorSegundo(ctx: Context, ms: Long): String {
         if (ms <= 0L) return ""
-        val taxa = 1000.0 / ms
-        val numero = formatarTaxa(taxa)
         return ctx.getString(
-            if (taxa == 1.0) R.string.rate_per_second_one else R.string.rate_per_second, numero
+            if (ms == 1000L) R.string.rate_per_second_one else R.string.rate_per_second,
+            taxaFormatada(ms)
         )
     }
 
     /** Versão curta para a lista: "a cada 1,5 s  -  0,67/s". */
     fun resumo(ctx: Context, ms: Long): String {
-        val taxa = if (ms > 0) 1000.0 / ms else 0.0
-        return ctx.getString(R.string.detail_every, msParaSegundos(ms), formatarTaxa(taxa))
+        return ctx.getString(R.string.detail_every, msParaSegundos(ms), taxaFormatada(ms))
     }
+
+    internal fun taxaFormatada(ms: Long): String = formatarTaxa(if (ms > 0) 1000.0 / ms else 0.0)
 
     /** Sem casa decimal quando é número redondo: "1", "2", "1,5", "0,67". */
     private fun formatarTaxa(taxa: Double): String = when {

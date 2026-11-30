@@ -35,11 +35,12 @@ object ScreenCapture {
     private var thread: HandlerThread? = null
     private var handler: Handler? = null
 
-    /** Protege `current`, `imageReader` e `closed` contra a thread do ImageReader. */
+    /** Protege o quadro atual e a geometria da captura contra a thread do ImageReader. */
     private val lock = Any()
     private var current: Image? = null
     private var imageReader: ImageReader? = null
     private var closed = true
+    private var capturedSize: Pair<Int, Int>? = null
 
     /** Readers substituídos por um resize e ainda não fechados. */
     private val pendingReaders = mutableListOf<ImageReader>()
@@ -72,11 +73,20 @@ object ScreenCapture {
             // Obrigatório no Android 14+: registrar o callback antes de criar o display.
             val cb = object : MediaProjection.Callback() {
                 override fun onStop() {
-                    if (projection === mp) {
-                        Log.i(TAG, "MediaProjection encerrada pelo sistema/usuário")
-                        val notify = onSessionEnded
+                    val notify = synchronized(this@ScreenCapture) {
+                        if (projection !== mp) return
+                        val listener = onSessionEnded
                         stop()
-                        notify?.invoke()
+                        listener
+                    }
+                    Log.i(TAG, "MediaProjection encerrada pelo sistema/usuário")
+                    notify?.invoke()
+                }
+
+                override fun onCapturedContentResize(width: Int, height: Int) {
+                    synchronized(this@ScreenCapture) {
+                        if (projection !== mp) return
+                        synchronized(lock) { capturedSize = width to height }
                     }
                 }
             }
@@ -105,8 +115,10 @@ object ScreenCapture {
         val (w, h) = realSize(ctx)
         if (w == width && h == height) return
 
+        var replacement: ImageReader? = null
         runCatching {
             val newReader = ImageReader.newInstance(w, h, PixelFormat.RGBA_8888, 3)
+            replacement = newReader
             attachListener(newReader)
 
             // Troca a Surface ANTES de publicar o reader novo, para que uma falha
@@ -125,9 +137,11 @@ object ScreenCapture {
                 height = h
                 old?.let { pendingReaders.add(it) }
             }
+            replacement = null
             // Só fecha o reader antigo depois que a Surface nova já está em uso.
             handler?.postDelayed({ closePending(old) }, 500L)
         }.onFailure {
+            runCatching { replacement?.close() }
             Log.e(TAG, "Falha ao redimensionar captura; encerrando captura", it)
             val notify = onSessionEnded
             stop()
@@ -187,6 +201,7 @@ object ScreenCapture {
         var leftovers: List<ImageReader> = emptyList()
         synchronized(lock) {
             closed = true
+            capturedSize = null
             runCatching { current?.close() }
             current = null
             readerToClose = imageReader
@@ -219,6 +234,10 @@ object ScreenCapture {
     fun pixelAt(x: Int, y: Int): Int? = synchronized(lock) {
         if (closed) return null
         val img = current ?: return null
+        val contentSize = capturedSize
+        if (contentSize != null && (contentSize.first != img.width || contentSize.second != img.height)) {
+            return null
+        }
         return runCatching {
             val plane = img.planes[0]
             val buffer = plane.buffer
@@ -237,7 +256,7 @@ object ScreenCapture {
                 for (dx in -1..1) {
                     val px = (x + dx).coerceIn(0, w - 1)
                     val offset = py * rowStride + px * pixelStride
-                    if (offset + 2 >= buffer.capacity()) continue
+                    if (offset + 2 >= buffer.limit()) continue
                     r += buffer.get(offset).toInt() and 0xFF
                     g += buffer.get(offset + 1).toInt() and 0xFF
                     b += buffer.get(offset + 2).toInt() and 0xFF
@@ -254,7 +273,7 @@ object ScreenCapture {
         val wm = ctx.getSystemService(WindowManager::class.java)
             ?: return@runCatching fallbackSize(ctx)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            val b = wm.currentWindowMetrics.bounds
+            val b = wm.maximumWindowMetrics.bounds
             b.width() to b.height()
         } else {
             val dm = DisplayMetrics()

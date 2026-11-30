@@ -138,6 +138,15 @@ object PointStore {
         gravarBots(lista)
     }
 
+    @Synchronized
+    fun salvarLimites(id: String, tapLimit: Int, timeLimitSeconds: Int) {
+        val lista = _bots.value.map {
+            if (it.id == id) it.copy(tapLimit = tapLimit, timeLimitSeconds = timeLimitSeconds) else it
+        }
+        _bots.value = lista
+        gravarBots(lista)
+    }
+
     /** Remove o bot e todos os pontos dele. Nunca deixa a lista vazia. */
     @Synchronized
     fun excluirBot(id: String) {

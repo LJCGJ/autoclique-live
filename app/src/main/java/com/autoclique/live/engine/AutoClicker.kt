@@ -1,32 +1,34 @@
 package com.autoclique.live.engine
 
 import android.content.Context
-import android.graphics.Color
 import android.os.SystemClock
 import android.util.Log
 import com.autoclique.live.R
 import com.autoclique.live.capture.ProjectionRequestActivity
 import com.autoclique.live.capture.ScreenCapture
 import com.autoclique.live.data.PointStore
+import com.autoclique.live.model.Bot
 import com.autoclique.live.service.ClickAccessibilityService
 import com.autoclique.live.service.OverlayService
+import com.autoclique.live.ui.MainActivity
 import com.autoclique.live.util.Perms
-import kotlinx.coroutines.CoroutineExceptionHandler
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
-import kotlin.coroutines.coroutineContext
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import kotlin.math.sqrt
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /**
  * Agendador dos cliques. Cada ponto tem seu próprio relógio, então dá para ter
@@ -41,12 +43,11 @@ object AutoClicker {
 
     /** De quanto em quanto tempo reconferir o tamanho da tela (detecção de rotação). */
     private const val SCREEN_CHECK_MS = 1000L
+    private const val COLOR_WAIT_WARNING_MS = 15000L
+    private const val TARGET_SETTLE_MS = 300L
 
-    private val handler = CoroutineExceptionHandler { _, t ->
-        Log.e(TAG, "Erro no laço de cliques", t)
-        _running.value = false
-    }
-    private val scope = CoroutineScope(Dispatchers.Default + SupervisorJob() + handler)
+    private val scope = CoroutineScope(Dispatchers.Main + SupervisorJob())
+    private val sessionLock = Mutex()
 
     private var job: Job? = null
 
@@ -82,10 +83,10 @@ object AutoClicker {
         if (_running.value) return
 
         // So o bot selecionado roda: pontos dos outros bots ficam parados.
+        val bot = PointStore.botAtual() ?: return
         val active = PointStore.pontosAtivos()
         if (active.isEmpty()) {
-            val nome = PointStore.botAtual()?.name ?: "bot"
-            say(app.getString(R.string.msg_bot_no_points, nome))
+            say(app.getString(R.string.msg_bot_no_points, bot.name))
             return
         }
         if (!Perms.isAccessibilityEnabled(app)) {
@@ -109,10 +110,26 @@ object AutoClicker {
 
         _clickCount.value = 0
         _running.value = true
-        val newJob = scope.launch { loop(app) }
-        job = newJob
         appContext = app
-        say(app.getString(R.string.msg_started))
+        job = scope.launch {
+            val me = currentCoroutineContext()[Job]
+            try {
+                sessionLock.withLock { loop(app, bot) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e(TAG, "Erro no laço de cliques", e)
+                say(app.getString(R.string.msg_clicker_error))
+            } finally {
+                synchronized(this@AutoClicker) {
+                    if (job === me) {
+                        job = null
+                        _running.value = false
+                    }
+                }
+            }
+        }
+        say(app.getString(if (MainActivity.isVisible) R.string.msg_open_target_to_start else R.string.msg_started))
     }
 
     @Synchronized
@@ -126,70 +143,120 @@ object AutoClicker {
         }
     }
 
-    private suspend fun loop(ctx: Context) {
-        val me = coroutineContext[Job]
-        // elapsedRealtime do próximo clique permitido, por ponto.
-        val nextDue = HashMap<String, Long>()
+    private suspend fun loop(ctx: Context, bot: Bot) {
+        var runStarted: Long? = null
+        val schedule = TapSchedule()
+        val colorWaitSince = mutableMapOf<String, Long>()
         var screen = ScreenCapture.realSize(ctx)
         var lastScreenCheck = SystemClock.elapsedRealtime()
         var warnedRotation = false
+        var warnedColor = false
+        var warnedCaptureLost = false
+        var warnedBubble = false
+        var failedGestures = 0
         screenDirty = false
 
-        try {
-            while (coroutineContext.isActive) {
-                val svc = ClickAccessibilityService.instance
-                if (svc == null) {
-                    say(ctx.getString(R.string.msg_a11y_off))
-                    break
-                }
+        while (bot.id == PointStore.botAtivo.value) {
+            val svc = ClickAccessibilityService.instance
+            if (svc == null) {
+                say(ctx.getString(R.string.msg_a11y_off))
+                return
+            }
 
-                val now = SystemClock.elapsedRealtime()
-                if (screenDirty || now - lastScreenCheck > SCREEN_CHECK_MS) {
-                    lastScreenCheck = now
-                    screenDirty = false
-                    val fresh = ScreenCapture.realSize(ctx)
-                    if (fresh != screen) {
-                        screen = fresh
-                        // Nova orientação: volta a avisar se algum ponto ficar pausado.
-                        warnedRotation = false
+            val now = SystemClock.elapsedRealtime()
+            val started = runStarted
+            if (started != null && bot.timeLimitSeconds > 0 && now - started >= bot.timeLimitSeconds * 1000L) {
+                say(ctx.getString(R.string.msg_time_limit_reached))
+                return
+            }
+            if (MainActivity.isVisible) {
+                // Enquanto o usuário mexe nos próprios controles, não toque neles.
+                colorWaitSince.clear()
+                delay(TICK_MS)
+                continue
+            }
+            // Espere a troca de janelas antes de enviar o primeiro toque ao alvo.
+            val settleRemaining = TARGET_SETTLE_MS - (now - MainActivity.lastHiddenAtMs)
+            if (settleRemaining > 0) {
+                delay(settleRemaining)
+                continue
+            }
+            if (started == null) runStarted = now
+
+            if (screenDirty || now - lastScreenCheck >= SCREEN_CHECK_MS) {
+                lastScreenCheck = now
+                screenDirty = false
+                val fresh = ScreenCapture.realSize(ctx)
+                if (fresh != screen) warnedRotation = false
+                screen = fresh
+            }
+
+            val active = PointStore.pontosAtivos()
+            if (active.isEmpty()) {
+                say(ctx.getString(R.string.msg_bot_no_points, bot.name))
+                return
+            }
+            val captureLost = active.any { it.useColor } && !ScreenCapture.ready
+            if (captureLost && !warnedCaptureLost) say(ctx.getString(R.string.msg_capture_lost))
+            warnedCaptureLost = captureLost
+
+            var attemptedTap = false
+            for (p in schedule.due(active, now)) {
+                val wrongSize = p.screenW > 0 && (p.screenW != screen.first || p.screenH != screen.second)
+                if (wrongSize || p.x !in 0 until screen.first || p.y !in 0 until screen.second) {
+                    schedule.defer(p.id, now, SCREEN_CHECK_MS)
+                    if (!warnedRotation) {
+                        warnedRotation = true
+                        say(ctx.getString(R.string.msg_rotated))
                     }
+                    continue
                 }
 
-                for (p in PointStore.pontosAtivos()) {
-                    if (!coroutineContext.isActive) break
-                    if (now < (nextDue[p.id] ?: 0L)) continue
+                if (OverlayService.blocksTap(p.x, p.y)) {
+                    if (!warnedBubble) {
+                        warnedBubble = true
+                        say(ctx.getString(R.string.msg_bubble_over_point))
+                    }
+                    schedule.defer(p.id, now, 250L)
+                    continue
+                }
 
-                    // Ponto marcado em outra orientação/resolução: clicar aqui acertaria
-                    // um lugar aleatório da tela. Melhor esperar voltar.
-                    if (p.screenW > 0 && (p.screenW != screen.first || p.screenH != screen.second)) {
-                        nextDue[p.id] = now + 1000L
-                        if (!warnedRotation) {
-                            warnedRotation = true
-                            say(ctx.getString(R.string.msg_rotated))
+                if (p.useColor) {
+                    val pixel = ScreenCapture.pixelAt(p.x, p.y)
+                    if (pixel == null || !colorMatches(pixel, p.targetColor, p.tolerance)) {
+                        val waitingSince = colorWaitSince.getOrPut(p.id) { now }
+                        if (!warnedColor && !captureLost && now - waitingSince >= COLOR_WAIT_WARNING_MS) {
+                            warnedColor = true
+                            say(ctx.getString(
+                                if (pixel == null) R.string.msg_capture_unreadable else R.string.msg_color_waiting,
+                                p.name
+                            ))
                         }
+                        schedule.defer(p.id, now, p.pollMs)
                         continue
                     }
-
-                    if (p.useColor) {
-                        val pixel = ScreenCapture.pixelAt(p.x, p.y)
-                        if (pixel == null || !colorMatches(pixel, p.targetColor, p.tolerance)) {
-                            nextDue[p.id] = now + p.pollMs.coerceAtLeast(50L)
-                            continue
-                        }
-                    }
-
-                    svc.tap(p.x, p.y, p.tapDurationMs)
-                    _clickCount.value = _clickCount.value + 1
-                    nextDue[p.id] = now + p.intervalMs.coerceAtLeast(50L)
+                    colorWaitSince.remove(p.id)
                 }
-                delay(TICK_MS)
+
+                val startedAt = SystemClock.elapsedRealtime()
+                attemptedTap = true
+                val completed = svc.tap(p.x, p.y, p.tapDurationMs)
+                currentCoroutineContext().ensureActive()
+                schedule.defer(p.id, startedAt, p.intervalMs)
+                if (completed) {
+                    failedGestures = 0
+                    _clickCount.value += 1
+                    if (bot.tapLimit > 0 && _clickCount.value >= bot.tapLimit) {
+                        say(ctx.getString(R.string.msg_tap_limit_reached, bot.tapLimit))
+                        return
+                    }
+                } else if (++failedGestures == 3) {
+                    say(ctx.getString(R.string.msg_tap_failed))
+                }
+                // Revalida pontos, cor e dimensões após cada espera pelo Android.
+                break
             }
-        } finally {
-            // Só desliga a flag se este laço ainda for o laço atual — senão um job
-            // antigo sendo cancelado apagaria o estado de um job novo.
-            synchronized(this) {
-                if (job === me || job == null) _running.value = false
-            }
+            if (!attemptedTap) delay(TICK_MS)
         }
     }
 
@@ -198,12 +265,13 @@ object AutoClicker {
      * tolerance = 0 exige cor idêntica; 100 aceita qualquer cor.
      */
     fun colorMatches(actual: Int, target: Int, tolerancePercent: Int): Boolean {
-        val dr = Color.red(actual) - Color.red(target)
-        val dg = Color.green(actual) - Color.green(target)
-        val db = Color.blue(actual) - Color.blue(target)
-        val distance = sqrt((dr * dr + dg * dg + db * db).toDouble())
-        val maxDistance = sqrt(3.0) * 255.0
-        return (distance / maxDistance) * 100.0 <= tolerancePercent.toDouble()
+        val dr = ((actual ushr 16) and 0xFF) - ((target ushr 16) and 0xFF)
+        val dg = ((actual ushr 8) and 0xFF) - ((target ushr 8) and 0xFF)
+        val db = (actual and 0xFF) - (target and 0xFF)
+        val distanceSquared = dr * dr + dg * dg + db * db
+        val maxDistanceSquared = 3L * 255 * 255
+        val tolerance = tolerancePercent.coerceIn(0, 100).toLong()
+        return distanceSquared * 10_000L <= maxDistanceSquared * tolerance * tolerance
     }
 
     private fun say(msg: String) {

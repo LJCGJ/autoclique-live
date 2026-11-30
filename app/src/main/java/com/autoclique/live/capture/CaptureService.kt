@@ -84,8 +84,10 @@ class CaptureService : Service() {
             return START_NOT_STICKY
         }
 
-        val ok = ScreenCapture.start(this, projection)
-        if (ok && intent?.getBooleanExtra(EXTRA_AUTO_START, false) == true) {
+        if (!ScreenCapture.start(this, projection)) {
+            stopForegroundCompat()
+            stopSelf()
+        } else if (intent?.getBooleanExtra(EXTRA_AUTO_START, false) == true) {
             AutoClicker.start(this)
         }
         // O token de captura é de uso único: recriar o serviço sozinho não funcionaria.

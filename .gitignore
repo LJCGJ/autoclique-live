@@ -39,6 +39,17 @@ procs.txt
 diag.txt
 tela-info.txt
 
+# Saídas locais dos scripts e arquivos usados para aplicar a versão 1.1.
+/avds.txt
+/check.txt
+/out.txt
+/prep-log.txt
+/shot.png
+/video-ok.txt
+/vigia-ok.txt
+/autoclique-v1.1-arquivos.zip
+/autoclique-v1.1.patch
+
 # ------------------------------------------------------------------- IDE
 .idea/
 *.iml

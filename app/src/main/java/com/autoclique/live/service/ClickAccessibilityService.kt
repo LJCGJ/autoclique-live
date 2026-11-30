@@ -15,6 +15,7 @@ class ClickAccessibilityService : AccessibilityService() {
 
     companion object {
         private const val TAG = "ClickA11y"
+        private const val CALLBACK_GRACE_MS = 1500L
 
         @Volatile
         var instance: ClickAccessibilityService? = null
@@ -42,24 +43,25 @@ class ClickAccessibilityService : AccessibilityService() {
 
     override fun onInterrupt() { /* nada a interromper */ }
 
-    /**
-     * Executa um toque em (x, y). Nunca lança: coordenadas fora da tela fazem o
-     * GestureDescription jogar IllegalArgumentException, e isso derrubaria o app.
-     */
-    fun tap(x: Int, y: Int, durationMs: Long = 40L): Boolean = runCatching {
+    /** Executa na thread principal e aguarda a confirmação do Android. */
+    suspend fun tap(x: Int, y: Int, durationMs: Long): Boolean {
         if (x < 0 || y < 0) return false
-        val fx = x.toFloat()
-        val fy = y.toFloat()
-        val path = Path().apply {
-            moveTo(fx, fy)
-            // Um Path totalmente vazio é rejeitado; 1px mantém o gesto como um toque.
-            lineTo(fx + 1f, fy + 1f)
+        val duration = durationMs.coerceIn(1L, 5000L)
+        return awaitGestureCompletion(duration + CALLBACK_GRACE_MS) { complete ->
+            runCatching {
+                val callback = object : GestureResultCallback() {
+                    override fun onCompleted(gestureDescription: GestureDescription) = complete(true)
+                    override fun onCancelled(gestureDescription: GestureDescription) = complete(false)
+                }
+                // Um Path com um único moveTo representa um toque estacionário.
+                val path = Path().apply { moveTo(x.toFloat(), y.toFloat()) }
+                val stroke = GestureDescription.StrokeDescription(path, 0L, duration)
+                val gesture = GestureDescription.Builder().addStroke(stroke).build()
+                dispatchGesture(gesture, callback, null)
+            }.getOrElse {
+                Log.w(TAG, "Toque recusado em ($x, $y): ${it.message}")
+                false
+            }
         }
-        val stroke = GestureDescription.StrokeDescription(path, 0L, durationMs.coerceIn(1L, 5000L))
-        val gesture = GestureDescription.Builder().addStroke(stroke).build()
-        dispatchGesture(gesture, null, null)
-    }.getOrElse {
-        Log.w(TAG, "Toque recusado em ($x, $y): ${it.message}")
-        false
     }
 }

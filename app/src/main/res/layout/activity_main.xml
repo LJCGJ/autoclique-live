@@ -154,11 +154,28 @@
             android:textSize="13sp"
             android:textStyle="bold" />
 
-        <Spinner
-            android:id="@+id/spBots"
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:minHeight="48dp" />
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <Spinner
+                android:id="@+id/spBots"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:minHeight="48dp" />
+
+            <Button
+                android:id="@+id/btnBotLimits"
+                style="?attr/materialButtonOutlinedStyle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
+                android:minWidth="0dp"
+                android:text="@string/bot_limits" />
+        </LinearLayout>
 
         <!-- Botões com peso igual e texto que pode quebrar linha: com fonte
              grande do sistema eles não cortam mais o rótulo. -->

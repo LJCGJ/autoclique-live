@@ -4,6 +4,7 @@ import android.Manifest
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
+import android.os.SystemClock
 import android.text.Editable
 import android.text.InputType
 import android.text.TextWatcher
@@ -28,8 +29,10 @@ import com.autoclique.live.capture.ProjectionRequestActivity
 import com.autoclique.live.capture.ScreenCapture
 import com.autoclique.live.data.PointStore
 import com.autoclique.live.databinding.ActivityMainBinding
+import com.autoclique.live.databinding.DialogBotLimitsBinding
 import com.autoclique.live.databinding.DialogPointEditorBinding
 import com.autoclique.live.engine.AutoClicker
+import com.autoclique.live.model.Bot
 import com.autoclique.live.model.ClickPoint
 import com.autoclique.live.service.OverlayService
 import com.autoclique.live.util.Consent
@@ -47,6 +50,9 @@ class MainActivity : AppCompatActivity() {
         /** O overlay usa isto para não repetir os avisos que esta tela já mostra. */
         @Volatile
         var isVisible = false
+            private set
+
+        var lastHiddenAtMs = 0L
             private set
     }
 
@@ -121,6 +127,8 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
+        b.btnBotLimits.setOnClickListener { PointStore.botAtual()?.let(::editarLimites) }
+
         b.btnBotExcluir.setOnClickListener {
             val bot = PointStore.botAtual() ?: return@setOnClickListener
             val qtd = PointStore.pontosDoBot(bot.id).size
@@ -133,6 +141,36 @@ class MainActivity : AppCompatActivity() {
                     PointStore.excluirBot(bot.id)
                 }
                 .show()
+        }
+    }
+
+    private fun editarLimites(bot: Bot) {
+        val fields = DialogBotLimitsBinding.inflate(layoutInflater)
+        with(fields) {
+            etTapLimit.setText(bot.tapLimit.takeIf { it > 0 }?.toString().orEmpty())
+            etTimeLimit.setText(bot.timeLimitSeconds.takeIf { it > 0 }?.toString().orEmpty())
+        }
+        val dialog = AlertDialog.Builder(this)
+            .setTitle(R.string.bot_limits_title)
+            .setView(fields.root)
+            .setNegativeButton(R.string.cancel, null)
+            .setPositiveButton(R.string.save, null)
+            .show()
+
+        fun readLimit(field: EditText): Int? {
+            val text = field.text.toString().trim()
+            val value = if (text.isEmpty()) 0 else text.toIntOrNull()?.takeIf { it >= 0 }
+            field.error = if (value == null) getString(R.string.bot_limit_invalid) else null
+            return value
+        }
+
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+            val taps = readLimit(fields.etTapLimit)
+            val seconds = readLimit(fields.etTimeLimit)
+            if (taps != null && seconds != null) {
+                PointStore.salvarLimites(bot.id, taps, seconds)
+                dialog.dismiss()
+            }
         }
     }
 
@@ -199,17 +237,18 @@ class MainActivity : AppCompatActivity() {
                     }
                 }
                 launch {
-                    AutoClicker.running.collect { running ->
+                    combine(AutoClicker.running, AutoClicker.clickCount) { running, count ->
+                        running to count
+                    }.collect { (running, count) ->
                         b.btnToggle.text = getString(if (running) R.string.stop else R.string.start)
-                        b.tvStatus.text = getString(if (running) R.string.status_clicking else R.string.status_stopped)
+                        b.tvStatus.text = when {
+                            running -> getString(R.string.status_waiting_for_target, count)
+                            count > 0 -> getString(R.string.status_stopped_count, count)
+                            else -> getString(R.string.status_stopped)
+                        }
                     }
                 }
                 launch { AutoClicker.messages.collect { toast(it) } }
-                launch {
-                    AutoClicker.clickCount.collect { n ->
-                        if (AutoClicker.running.value) b.tvStatus.text = getString(R.string.status_clicking_count, n)
-                    }
-                }
             }
         }
     }
@@ -229,17 +268,24 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    override fun onStart() {
+        super.onStart()
+        if (::b.isInitialized) isVisible = true
+    }
+
     override fun onResume() {
         super.onResume()
         // Se saímos no onCreate por falta de consentimento, o binding nem existe.
         if (!::b.isInitialized) return
-        isVisible = true
         refreshPermissions()
     }
 
-    override fun onPause() {
-        isVisible = false
-        super.onPause()
+    override fun onStop() {
+        if (::b.isInitialized) {
+            lastHiddenAtMs = SystemClock.elapsedRealtime()
+            isVisible = false
+        }
+        super.onStop()
     }
 
     // ----------------------------------------------------------- permissões

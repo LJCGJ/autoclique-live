@@ -10,17 +10,23 @@ import java.util.UUID
  */
 data class Bot(
     val id: String = UUID.randomUUID().toString(),
-    var name: String = "Novo bot"
+    var name: String = "Novo bot",
+    val tapLimit: Int = 0,
+    val timeLimitSeconds: Int = 0
 ) {
     fun toJson(): JSONObject = JSONObject().apply {
         put("id", id)
         put("name", name)
+        put("tapLimit", tapLimit)
+        put("timeLimitSeconds", timeLimitSeconds)
     }
 
     companion object {
         fun fromJson(o: JSONObject): Bot = Bot(
             id = o.optString("id", UUID.randomUUID().toString()),
-            name = o.optString("name", "Novo bot")
+            name = o.optString("name", "Novo bot"),
+            tapLimit = o.optInt("tapLimit").coerceAtLeast(0),
+            timeLimitSeconds = o.optInt("timeLimitSeconds").coerceAtLeast(0)
         )
     }
 }

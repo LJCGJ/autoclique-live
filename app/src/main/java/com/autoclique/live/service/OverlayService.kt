@@ -68,6 +68,8 @@ class OverlayService : Service() {
             instance?.avoidPoints(points)
         }
 
+        fun blocksTap(x: Int, y: Int): Boolean = instance?.blocksPoint(x, y) == true
+
         fun ensureRunning(ctx: Context) {
             if (!Perms.canDrawOverlays(ctx)) return
             ContextCompat.startForegroundService(
@@ -92,6 +94,7 @@ class OverlayService : Service() {
 
     private var bubble: OverlayBubbleBinding? = null
     private var bubbleParams: WindowManager.LayoutParams? = null
+    private val bubbleLocation = IntArray(2)
     private var picker: OverlayPickerBinding? = null
 
     // Estado do seletor
@@ -128,6 +131,7 @@ class OverlayService : Service() {
                 return START_NOT_STICKY
             }
             ACTION_SHOW_PICKER -> {
+                AutoClicker.stop()
                 editingId = intent.getStringExtra(EXTRA_POINT_ID)
                 showPickerOverlay()
             }
@@ -143,6 +147,7 @@ class OverlayService : Service() {
 
     override fun onDestroy() {
         instance = null
+        AutoClicker.stop()
         removePicker()
         removeBubble()
         scope.cancel()
@@ -228,6 +233,14 @@ class OverlayService : Service() {
         bubble?.let { runCatching { wm.removeView(it.root) } }
         bubble = null
         bubbleParams = null
+    }
+
+    private fun blocksPoint(x: Int, y: Int): Boolean {
+        if (picker != null) return true
+        val root = bubble?.root?.takeIf { it.isShown } ?: return false
+        root.getLocationOnScreen(bubbleLocation)
+        val (left, top) = bubbleLocation
+        return x >= left && x < left + root.width && y >= top && y < top + root.height
     }
 
     private fun paintBubble(running: Boolean) {
@@ -472,6 +485,7 @@ class OverlayService : Service() {
             .setContentTitle(getString(R.string.app_name))
             .setContentText(
                 if (running) getString(R.string.notif_running, clicks)
+                else if (clicks > 0) getString(R.string.status_stopped_count, clicks)
                 else getString(R.string.notif_idle)
             )
             .setOngoing(true)

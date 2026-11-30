@@ -30,8 +30,8 @@
 
     <!-- ================================ Main screen ================================ -->
     <string name="status_stopped">Stopped</string>
-    <string name="status_clicking">Tapping…</string>
-    <string name="status_clicking_count">Tapping — %1$d tap(s)</string>
+    <string name="status_waiting_for_target">Open the target screen · Confirmed taps: %1$d</string>
+    <string name="status_stopped_count">Stopped · Confirmed taps: %1$d</string>
 
     <string name="perm_title">Required permissions</string>
     <string name="perm_accessibility">Accessibility (to tap the screen)</string>
@@ -49,6 +49,12 @@
 
     <string name="bot_label">Selected bot</string>
     <string name="bot_novo">+ New</string>
+    <string name="bot_limits">Limits</string>
+    <string name="bot_limits_title">Auto-stop</string>
+    <string name="bot_limits_help">The next run stops when it reaches either limit. Leave a field blank or enter 0 for no limit.</string>
+    <string name="bot_tap_limit">Confirmed taps</string>
+    <string name="bot_time_limit">Run time (seconds)</string>
+    <string name="bot_limit_invalid">Enter a whole number between 0 and 2,147,483,647.</string>
     <string name="bot_renomear">Rename</string>
     <string name="bot_excluir">Delete</string>
     <string name="bot_nome_hint">Bot name (e.g. Shopee coins)</string>
@@ -108,6 +114,14 @@
     <string name="msg_need_overlay">Allow “draw over other apps” for the floating button.</string>
     <string name="msg_need_capture">Allow screen capture — it is used only to check the button color.</string>
     <string name="msg_started">Clicker on.</string>
+    <string name="msg_open_target_to_start">Clicker ready. Open the screen you want to tap.</string>
+    <string name="msg_clicker_error">The clicker stopped after an error. Try starting it again.</string>
+    <string name="msg_tap_failed">Android could not complete several taps. Check the target screen and try again.</string>
+    <string name="msg_tap_limit_reached">Stopped at the tap limit: %1$d.</string>
+    <string name="msg_time_limit_reached">Stopped at the time limit.</string>
+    <string name="msg_capture_lost">Screen sharing ended. Color-triggered points are paused.</string>
+    <string name="msg_capture_unreadable">Could not read the screen at “%1$s”. Check that the entire screen is being shared.</string>
+    <string name="msg_color_waiting">“%1$s” is still waiting for its saved color. Check the target or adjust its tolerance.</string>
     <string name="msg_stopped">Clicker stopped.</string>
     <string name="msg_a11y_off">The accessibility service was turned off. Clicker stopped.</string>
     <string name="msg_rotated">Screen rotated: points paused until you return to the original orientation.</string>

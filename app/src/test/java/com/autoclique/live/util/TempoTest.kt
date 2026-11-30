@@ -1,7 +1,10 @@
 package com.autoclique.live.util
 
+import java.util.Locale
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Before
 import org.junit.Test
 
 /**
@@ -10,6 +13,17 @@ import org.junit.Test
  * valores absurdos, e a ida e volta ms <-> segundos nao perder informacao.
  */
 class TempoTest {
+    private val idiomaOriginal = Locale.getDefault()
+
+    @Before
+    fun usarPortugues() {
+        Locale.setDefault(Locale.forLanguageTag("pt-BR"))
+    }
+
+    @After
+    fun restaurarIdioma() {
+        Locale.setDefault(idiomaOriginal)
+    }
 
     @Test
     fun `aceita ponto e virgula como separador decimal`() {
@@ -61,19 +75,18 @@ class TempoTest {
 
     @Test
     fun `taxa de cliques por segundo`() {
-        assertEquals("1 clique por segundo", Tempo.cliquesPorSegundo(1000L))
-        assertEquals("2 cliques por segundo", Tempo.cliquesPorSegundo(500L))
-        assertEquals("4 cliques por segundo", Tempo.cliquesPorSegundo(250L))
-        assertEquals("20 cliques por segundo", Tempo.cliquesPorSegundo(50L))
-        // Meio segundo e meio: 1 / 1,5 = 0,67
-        assertEquals("0,67 cliques por segundo", Tempo.cliquesPorSegundo(1500L))
-        // Um clique a cada 30 s e bem menos de um por segundo
-        assertEquals("0,03 cliques por segundo", Tempo.cliquesPorSegundo(30000L))
+        assertEquals("1", Tempo.taxaFormatada(1000L))
+        assertEquals("2", Tempo.taxaFormatada(500L))
+        assertEquals("4", Tempo.taxaFormatada(250L))
+        assertEquals("20", Tempo.taxaFormatada(50L))
+        assertEquals("0,67", Tempo.taxaFormatada(1500L))
+        assertEquals("0,03", Tempo.taxaFormatada(30000L))
     }
 
     @Test
-    fun `resumo da lista junta intervalo e taxa`() {
-        assertEquals("a cada 1 s  -  1/s", Tempo.resumo(1000L))
-        assertEquals("a cada 0,25 s  -  4/s", Tempo.resumo(250L))
+    fun `taxa e intervalo seguem o separador decimal em ingles`() {
+        Locale.setDefault(Locale.US)
+        assertEquals("1.5", Tempo.msParaSegundos(1500L))
+        assertEquals("0.67", Tempo.taxaFormatada(1500L))
     }
 }

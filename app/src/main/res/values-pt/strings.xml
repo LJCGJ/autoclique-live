@@ -25,8 +25,8 @@
 
     <!-- ================================ Tela principal ================================ -->
     <string name="status_stopped">Parado</string>
-    <string name="status_clicking">Clicando…</string>
-    <string name="status_clicking_count">Clicando — %1$d toque(s)</string>
+    <string name="status_waiting_for_target">Abra a tela de destino · Toques confirmados: %1$d</string>
+    <string name="status_stopped_count">Parado · Toques confirmados: %1$d</string>
 
     <string name="perm_title">Permissões necessárias</string>
     <string name="perm_accessibility">Acessibilidade (para tocar na tela)</string>
@@ -43,6 +43,12 @@
 
     <string name="bot_label">Bot selecionado</string>
     <string name="bot_novo">+ Novo</string>
+    <string name="bot_limits">Limites</string>
+    <string name="bot_limits_title">Parada automática</string>
+    <string name="bot_limits_help">Na próxima execução, o bot para ao atingir qualquer um dos limites. Deixe o campo vazio ou digite 0 para rodar sem esse limite.</string>
+    <string name="bot_tap_limit">Toques confirmados</string>
+    <string name="bot_time_limit">Tempo de execução (segundos)</string>
+    <string name="bot_limit_invalid">Digite um número inteiro entre 0 e 2.147.483.647.</string>
     <string name="bot_renomear">Renomear</string>
     <string name="bot_excluir">Excluir</string>
     <string name="bot_nome_hint">Nome do bot (ex: Shopee moedas)</string>
@@ -100,6 +106,14 @@
     <string name="msg_need_overlay">Permita “sobrepor outros apps” para o botão flutuante.</string>
     <string name="msg_need_capture">Autorize a captura de tela — ela é usada só para conferir a cor do botão.</string>
     <string name="msg_started">Clicador ligado.</string>
+    <string name="msg_open_target_to_start">Clicador pronto. Abra a tela onde você quer tocar.</string>
+    <string name="msg_clicker_error">O clicador parou após um erro. Tente iniciar novamente.</string>
+    <string name="msg_tap_failed">O Android não conseguiu concluir vários toques. Confira a tela de destino e tente novamente.</string>
+    <string name="msg_tap_limit_reached">O bot atingiu o limite de %1$d toque(s) e parou.</string>
+    <string name="msg_time_limit_reached">O bot atingiu o limite de tempo e parou.</string>
+    <string name="msg_capture_lost">O compartilhamento de tela foi encerrado. Os pontos com gatilho por cor estão pausados.</string>
+    <string name="msg_capture_unreadable">Não foi possível ler a tela no ponto “%1$s”. Confira se a tela inteira está sendo compartilhada.</string>
+    <string name="msg_color_waiting">O ponto “%1$s” ainda espera pela cor gravada. Confira o alvo ou ajuste a tolerância.</string>
     <string name="msg_stopped">Clicador parado.</string>
     <string name="msg_a11y_off">O serviço de acessibilidade foi desligado. Clicador parado.</string>
     <string name="msg_rotated">Tela girou: pontos pausados até voltar à orientação original.</string>
