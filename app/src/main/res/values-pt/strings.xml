@@ -27,6 +27,8 @@
     <string name="status_stopped">Parado</string>
     <string name="status_waiting_for_target">Abra a tela de destino · Toques confirmados: %1$d</string>
     <string name="status_stopped_count">Parado · Toques confirmados: %1$d</string>
+    <string name="status_capture_required">A captura de tela foi encerrada. Reautorize para retomar os gatilhos por cor.</string>
+    <string name="reauthorize_capture">Reautorizar</string>
 
     <string name="perm_title">Permissões necessárias</string>
     <string name="perm_accessibility">Acessibilidade (para tocar na tela)</string>

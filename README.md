@@ -66,7 +66,7 @@ Toque em **Iniciar** (ou na bolha flutuante). A bolha fica verde enquanto está 
 O botão **Limites**, ao lado do bot selecionado, define quando ele deve parar sozinho:
 
 - **Toques confirmados** — para ao atingir esse número de toques que o Android confirmou.
-- **Tempo de execução** — para depois desse tempo, em segundos. Só conta o tempo em que o bot pode tocar: pausas com o AutoClique aberto ou com a tela apagada não gastam o limite.
+- **Tempo de execução** — para depois desse tempo, em segundos. O tempo fica congelado enquanto o AutoClique está visível, a tela está apagada ou bloqueada, ou todos os pontos ativos aguardam a reautorização da captura.
 
 Campo vazio ou 0 significa sem limite. A mudança vale a partir da próxima vez que você iniciar o bot.
 
@@ -80,7 +80,7 @@ Campo vazio ou 0 significa sem limite. A mudança vale a partir da próxima vez 
 
 **Gatilho por cor e o indicador de gravação.** Enquanto a captura estiver ativa o Android mostra o ícone de "gravando tela". É o sistema avisando, não o app enviando nada — nenhuma imagem é salva nem sai do aparelho. A leitura é de uma janelinha de 3×3 pixels em volta do ponto, e a média evita que gradiente e antialiasing façam a cor oscilar.
 
-**Tela apagada.** Com a tela apagada ou bloqueada o bot fica em pausa e retoma sozinho quando você a liga de novo.
+**Tela apagada ou bloqueada.** O bot pausa e retoma os pontos comuns após o desbloqueio. A partir do Android 15 QPR1, o sistema encerra a captura ao bloquear a tela. Se isso ocorrer, toque em **Reautorizar** na notificação ou na linha **Captura de tela** do AutoClique para retomar os pontos com gatilho por cor.
 
 **Tela dividida.** O bot não toca enquanto a janela do AutoClique está visível, para não acertar os próprios controles. Em tela dividida ela fica visível o tempo todo — use o app alvo em tela cheia.
 

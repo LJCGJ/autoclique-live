@@ -243,15 +243,21 @@ class MainActivity : AppCompatActivity() {
                     }
                 }
                 launch {
-                    combine(AutoClicker.running, AutoClicker.clickCount) { running, count ->
-                        running to count
-                    }.collect { (running, count) ->
+                    combine(
+                        AutoClicker.running,
+                        AutoClicker.clickCount,
+                        AutoClicker.capturePermissionNeeded
+                    ) { running, count, needsCapture ->
+                        Triple(running, count, needsCapture)
+                    }.collect { (running, count, needsCapture) ->
                         b.btnToggle.text = getString(if (running) R.string.stop else R.string.start)
                         b.tvStatus.text = when {
+                            running && needsCapture -> getString(R.string.status_capture_required)
                             running -> getString(R.string.status_waiting_for_target, count)
                             count > 0 -> getString(R.string.status_stopped_count, count)
                             else -> getString(R.string.status_stopped)
                         }
+                        refreshCapturePermission()
                     }
                 }
                 launch { AutoClicker.messages.collect { toast(it) } }
@@ -279,6 +285,7 @@ class MainActivity : AppCompatActivity() {
         if (::b.isInitialized) {
             isSplitScreen = isInMultiWindowMode
             isVisible = true
+            AutoClicker.pauseTiming()
         }
     }
 
@@ -348,8 +355,18 @@ class MainActivity : AppCompatActivity() {
         mark(b.btnPermAccessibility, Perms.isAccessibilityEnabled(this))
         mark(b.btnPermOverlay, Perms.canDrawOverlays(this))
         mark(b.btnPermNotification, Perms.hasNotificationPermission(this))
-        mark(b.btnPermCapture, ScreenCapture.ready)
+        refreshCapturePermission()
         b.btnPermNotification.isEnabled = !Perms.hasNotificationPermission(this)
+    }
+
+    private fun refreshCapturePermission() {
+        val granted = ScreenCapture.ready
+        b.btnPermCapture.text = getString(when {
+            granted -> R.string.granted
+            AutoClicker.capturePermissionNeeded.value -> R.string.reauthorize_capture
+            else -> R.string.grant
+        })
+        b.btnPermCapture.alpha = if (granted) 0.5f else 1f
     }
 
     // -------------------------------------------------------------- pontos

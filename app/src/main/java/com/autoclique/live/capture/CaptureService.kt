@@ -72,10 +72,6 @@ class CaptureService : Service() {
             return START_NOT_STICKY
         }
 
-        // Se o usuário encerrar o compartilhamento pela barra do sistema,
-        // este serviço precisa sair junto — senão a notificação fica presa.
-        ScreenCapture.onSessionEnded = { runCatching { stopSelf() } }
-
         val mgr = getSystemService(MediaProjectionManager::class.java)
         val projection = runCatching { mgr.getMediaProjection(code, data) }.getOrNull()
         if (projection == null) {
@@ -84,7 +80,8 @@ class CaptureService : Service() {
             return START_NOT_STICKY
         }
 
-        if (!ScreenCapture.start(this, projection)) {
+        // Um callback atrasado da captura anterior não pode encerrar a nova.
+        if (!ScreenCapture.start(this, projection) { stopSelfResult(startId) }) {
             stopForegroundCompat()
             stopSelf()
         } else if (intent?.getBooleanExtra(EXTRA_AUTO_START, false) == true) {

@@ -54,18 +54,16 @@ object ScreenCapture {
     @Volatile private var height = 0
 
     /** Avisado quando o sistema/usuário encerra o compartilhamento por fora. */
-    @Volatile
-    var onSessionEnded: (() -> Unit)? = null
+    private var onSessionEnded: (() -> Unit)? = null
 
     val ready: Boolean get() = virtualDisplay != null
 
     @Synchronized
-    fun start(ctx: Context, mp: MediaProjection): Boolean {
+    fun start(ctx: Context, mp: MediaProjection, onEnded: () -> Unit): Boolean {
         // Encerra por completo qualquer sessão anterior: duas MediaProjection vivas
         // fazem o onStop() da antiga derrubar a nova.
-        val keepListener = onSessionEnded
         stop()
-        onSessionEnded = keepListener
+        onSessionEnded = onEnded
         projection = mp
         return runCatching {
             thread = HandlerThread("screen-capture").also { it.start() }

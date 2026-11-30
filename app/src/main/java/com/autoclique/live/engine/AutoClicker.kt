@@ -1,9 +1,14 @@
 package com.autoclique.live.engine
 
+import android.app.KeyguardManager
+import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.os.PowerManager
 import android.os.SystemClock
 import android.util.Log
+import androidx.core.content.ContextCompat
 import com.autoclique.live.R
 import com.autoclique.live.capture.ProjectionRequestActivity
 import com.autoclique.live.capture.ScreenCapture
@@ -47,8 +52,8 @@ object AutoClicker {
     private const val COLOR_WAIT_WARNING_MS = 15000L
     private const val TARGET_SETTLE_MS = 300L
 
-    /** Com a tela apagada não há o que tocar: reconfere devagar para poupar bateria. */
-    private const val SCREEN_OFF_CHECK_MS = 500L
+    /** Reconfere as condições de retomada com menos frequência durante a pausa. */
+    private const val PAUSED_CHECK_MS = 500L
 
     /** Toques seguidos recusados pelo Android até o bot desistir sozinho. */
     private const val MAX_FAILED_GESTURES = 10
@@ -57,12 +62,17 @@ object AutoClicker {
     private val sessionLock = Mutex()
 
     private var job: Job? = null
+    // Acessado somente na thread principal, dentro da sessão protegida pelo mutex.
+    private var activeTimer: ActiveRunTimer? = null
 
     private val _running = MutableStateFlow(false)
     val running: StateFlow<Boolean> = _running.asStateFlow()
 
     private val _clickCount = MutableStateFlow(0)
     val clickCount: StateFlow<Int> = _clickCount.asStateFlow()
+
+    private val _capturePermissionNeeded = MutableStateFlow(false)
+    val capturePermissionNeeded: StateFlow<Boolean> = _capturePermissionNeeded.asStateFlow()
 
     private val _messages = MutableSharedFlow<String>(replay = 0, extraBufferCapacity = 8)
     val messages: SharedFlow<String> = _messages.asSharedFlow()
@@ -77,6 +87,10 @@ object AutoClicker {
 
     fun invalidateScreenSize() {
         screenDirty = true
+    }
+
+    fun pauseTiming() {
+        activeTimer?.pause()
     }
 
     fun toggle(ctx: Context) {
@@ -131,6 +145,7 @@ object AutoClicker {
                 synchronized(this@AutoClicker) {
                     if (job === me) {
                         job = null
+                        _capturePermissionNeeded.value = false
                         _running.value = false
                     }
                 }
@@ -148,6 +163,7 @@ object AutoClicker {
         val current = job
         job = null
         current?.cancel()
+        _capturePermissionNeeded.value = false
         if (_running.value) {
             _running.value = false
             appContext?.let { say(it.getString(R.string.msg_stopped)) }
@@ -155,20 +171,40 @@ object AutoClicker {
     }
 
     private suspend fun loop(ctx: Context, bot: Bot) {
-        // O limite de tempo conta só o tempo em que o bot pode de fato tocar:
-        // pausas (app aberto, tela apagada) não gastam o limite.
-        var activeSince: Long? = null
-        var activeBefore = 0L
+        val timer = ActiveRunTimer(SystemClock::uptimeMillis)
+        val screenEvents = object : BroadcastReceiver() {
+            override fun onReceive(context: Context, intent: Intent) {
+                // Registra a transição mesmo se o laço estiver esperando um gesto.
+                timer.pause()
+            }
+        }
+        val screenFilter = IntentFilter(Intent.ACTION_SCREEN_OFF).apply {
+            addAction(Intent.ACTION_SCREEN_ON)
+        }
+        ContextCompat.registerReceiver(ctx, screenEvents, screenFilter, ContextCompat.RECEIVER_NOT_EXPORTED)
+        activeTimer = timer
+        try {
+            runPoints(ctx, bot, timer)
+        } finally {
+            activeTimer = null
+            ctx.unregisterReceiver(screenEvents)
+        }
+    }
+
+    private suspend fun runPoints(ctx: Context, bot: Bot, timer: ActiveRunTimer) {
         val power = ctx.getSystemService(PowerManager::class.java)
+        val keyguard = ctx.getSystemService(KeyguardManager::class.java)
+        val limitMs = bot.timeLimitSeconds * 1000L
         val schedule = TapSchedule()
         val colorWaitSince = mutableMapOf<String, Long>()
         var screen = ScreenCapture.realSize(ctx)
         var lastScreenCheck = SystemClock.elapsedRealtime()
         var warnedRotation = false
         var warnedColor = false
-        var warnedCaptureLost = false
         var warnedBubble = false
         var failedGestures = 0
+        var wasDevicePaused = false
+        var deviceResumedAtMs = 0L
         screenDirty = false
 
         while (bot.id == PointStore.botAtivo.value) {
@@ -178,29 +214,46 @@ object AutoClicker {
                 return
             }
 
-            val now = SystemClock.elapsedRealtime()
-            val activeMs = activeBefore + (activeSince?.let { now - it } ?: 0L)
-            if (bot.timeLimitSeconds > 0 && activeMs >= bot.timeLimitSeconds * 1000L) {
-                say(ctx.getString(R.string.msg_time_limit_reached))
+            val active = PointStore.pontosAtivos()
+            if (active.isEmpty()) {
+                say(ctx.getString(R.string.msg_bot_no_points, bot.name))
                 return
             }
-            val screenOff = power?.isInteractive == false
-            if (MainActivity.isVisible || screenOff) {
-                // Enquanto o usuário mexe nos próprios controles, não toque neles;
-                // com a tela apagada, o toque cairia na tela de bloqueio.
-                activeSince?.let { activeBefore += now - it }
-                activeSince = null
+            val captureLost = !ScreenCapture.ready && active.any { it.useColor }
+            if (captureLost && !_capturePermissionNeeded.value) {
                 colorWaitSince.clear()
-                delay(if (screenOff) SCREEN_OFF_CHECK_MS else TICK_MS)
+                say(ctx.getString(R.string.msg_capture_lost))
+            }
+            _capturePermissionNeeded.value = captureLost
+
+            val devicePaused = power?.isInteractive == false || keyguard?.isKeyguardLocked == true
+            val waitingForCapture = captureLost && active.all { it.useColor }
+            val now = SystemClock.elapsedRealtime()
+            if (wasDevicePaused && !devicePaused) deviceResumedAtMs = now
+            wasDevicePaused = devicePaused
+            val appControlsVisible = MainActivity.isVisible || ProjectionRequestActivity.isRequestInProgress
+            if (appControlsVisible || devicePaused || waitingForCapture) {
+                timer.pause()
+                colorWaitSince.clear()
+                delay(if (devicePaused || waitingForCapture) PAUSED_CHECK_MS else TICK_MS)
                 continue
             }
             // Espere a troca de janelas antes de enviar o primeiro toque ao alvo.
-            val settleRemaining = TARGET_SETTLE_MS - (now - MainActivity.lastHiddenAtMs)
+            val transitionAt = maxOf(
+                MainActivity.lastHiddenAtMs,
+                ProjectionRequestActivity.lastFinishedAtMs,
+                deviceResumedAtMs
+            )
+            val settleRemaining = TARGET_SETTLE_MS - (now - transitionAt)
             if (settleRemaining > 0) {
                 delay(settleRemaining)
                 continue
             }
-            if (activeSince == null) activeSince = now
+            if (limitMs > 0 && timer.elapsedMs() >= limitMs) {
+                say(ctx.getString(R.string.msg_time_limit_reached))
+                return
+            }
+            timer.resume()
 
             if (screenDirty || now - lastScreenCheck >= SCREEN_CHECK_MS) {
                 lastScreenCheck = now
@@ -210,17 +263,9 @@ object AutoClicker {
                 screen = fresh
             }
 
-            val active = PointStore.pontosAtivos()
-            if (active.isEmpty()) {
-                say(ctx.getString(R.string.msg_bot_no_points, bot.name))
-                return
-            }
-            val captureLost = active.any { it.useColor } && !ScreenCapture.ready
-            if (captureLost && !warnedCaptureLost) say(ctx.getString(R.string.msg_capture_lost))
-            warnedCaptureLost = captureLost
-
             var attemptedTap = false
             for (p in schedule.due(active, now)) {
+                if (p.useColor && captureLost) continue
                 val wrongSize = p.screenW > 0 && (p.screenW != screen.first || p.screenH != screen.second)
                 if (wrongSize || p.x !in 0 until screen.first || p.y !in 0 until screen.second) {
                     schedule.defer(p.id, now, SCREEN_CHECK_MS)
@@ -244,7 +289,7 @@ object AutoClicker {
                     val pixel = ScreenCapture.pixelAt(p.x, p.y)
                     if (pixel == null || !colorMatches(pixel, p.targetColor, p.tolerance)) {
                         val waitingSince = colorWaitSince.getOrPut(p.id) { now }
-                        if (!warnedColor && !captureLost && now - waitingSince >= COLOR_WAIT_WARNING_MS) {
+                        if (!warnedColor && now - waitingSince >= COLOR_WAIT_WARNING_MS) {
                             warnedColor = true
                             say(ctx.getString(
                                 if (pixel == null) R.string.msg_capture_unreadable else R.string.msg_color_waiting,
