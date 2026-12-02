@@ -28,6 +28,13 @@ jobs:
       - name: Testes, lint, APK de debug e release com R8
         run: ./gradlew testDebugUnitTest lintDebug assembleDebug assembleRelease --stacktrace
 
+      - name: APKs
+        uses: actions/upload-artifact@v4
+        with:
+          name: apks
+          path: app/build/outputs/apk/**/*.apk
+          retention-days: 7
+
       - name: Relatorios
         if: always()
         uses: actions/upload-artifact@v4
