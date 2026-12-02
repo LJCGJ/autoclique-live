@@ -57,7 +57,12 @@
     <string name="bot_criar_titulo">Novo bot</string>
     <string name="bot_renomear_titulo">Renomear bot</string>
     <string name="bot_excluir_titulo">Excluir bot</string>
-    <string name="bot_excluir_msg">Excluir o bot “%1$s” e os %2$d ponto(s) dele? Isso não pode ser desfeito.</string>
+    <string name="bot_excluir_vazio_msg">Excluir o bot “%1$s”? Isso não pode ser desfeito.</string>
+    <plurals name="bot_excluir_msg">
+        <item quantity="one">Excluir o bot “%1$s” e o %2$d ponto dele? Isso não pode ser desfeito.</item>
+        <item quantity="many">Excluir o bot “%1$s” e os %2$d pontos dele? Isso não pode ser desfeito.</item>
+        <item quantity="other">Excluir o bot “%1$s” e os %2$d pontos dele? Isso não pode ser desfeito.</item>
+    </plurals>
     <string name="bot_criado">Bot “%1$s” criado. Adicione os pontos dele.</string>
     <string name="bot_default_name">Meu primeiro bot</string>
     <string name="bot_new_name">Novo bot</string>
@@ -113,7 +118,11 @@
     <string name="msg_tap_failed">O Android não conseguiu concluir vários toques. Confira a tela de destino e tente novamente.</string>
     <string name="msg_tap_failed_stopped">Clicador parado: o Android continuou recusando os toques.</string>
     <string name="msg_split_screen">Clicador pronto, mas ele fica em pausa enquanto o AutoClique estiver visível. Saia da tela dividida ou abra o alvo em tela cheia.</string>
-    <string name="msg_tap_limit_reached">O bot atingiu o limite de %1$d toque(s) e parou.</string>
+    <plurals name="msg_tap_limit_reached">
+        <item quantity="one">O bot atingiu o limite de %1$d toque e parou.</item>
+        <item quantity="many">O bot atingiu o limite de %1$d toques e parou.</item>
+        <item quantity="other">O bot atingiu o limite de %1$d toques e parou.</item>
+    </plurals>
     <string name="msg_time_limit_reached">O bot atingiu o limite de tempo e parou.</string>
     <string name="msg_capture_lost">O compartilhamento de tela foi encerrado. Os pontos com gatilho por cor estão pausados.</string>
     <string name="msg_capture_unreadable">Não foi possível ler a tela no ponto “%1$s”. Confira se a tela inteira está sendo compartilhada.</string>
@@ -121,6 +130,8 @@
     <string name="msg_stopped">Clicador parado.</string>
     <string name="msg_a11y_off">O serviço de acessibilidade foi desligado. Clicador parado.</string>
     <string name="msg_rotated">Tela girou: pontos pausados até voltar à orientação original.</string>
+    <string name="bubble_start">Iniciar o clicador</string>
+    <string name="bubble_stop">Parar o clicador</string>
     <string name="msg_bubble_moved">Movi a bolha para não cobrir um ponto de clique.</string>
     <string name="msg_bubble_over_point">Atenção: a bolha está sobre um ponto de clique. Arraste-a para outro lugar.</string>
     <string name="msg_overlay_for_points">Permita “sobrepor outros apps” para marcar pontos.</string>
@@ -128,7 +139,12 @@
     <string name="msg_read_failed">Não consegui ler a tela agora. Tente de novo.</string>
     <string name="msg_color_saved">Cor gravada.</string>
 
-    <string name="notif_running">Clicando — %1$d toque(s) até agora</string>
+    <string name="notif_waiting_first_tap">Aguardando o primeiro toque</string>
+    <plurals name="notif_running">
+        <item quantity="one">Clicando — %1$d toque até agora</item>
+        <item quantity="many">Clicando — %1$d toques até agora</item>
+        <item quantity="other">Clicando — %1$d toques até agora</item>
+    </plurals>
     <string name="notif_idle">Parado — toque na bolha para iniciar</string>
     <string name="notif_close">Encerrar</string>
     <string name="notif_capture">Lendo a cor da tela para o gatilho de cor</string>

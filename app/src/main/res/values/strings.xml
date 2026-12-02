@@ -63,7 +63,11 @@
     <string name="bot_criar_titulo">New bot</string>
     <string name="bot_renomear_titulo">Rename bot</string>
     <string name="bot_excluir_titulo">Delete bot</string>
-    <string name="bot_excluir_msg">Delete the bot “%1$s” and its %2$d point(s)? This cannot be undone.</string>
+    <string name="bot_excluir_vazio_msg">Delete the bot “%1$s”? This cannot be undone.</string>
+    <plurals name="bot_excluir_msg">
+        <item quantity="one">Delete the bot “%1$s” and its %2$d point? This cannot be undone.</item>
+        <item quantity="other">Delete the bot “%1$s” and its %2$d points? This cannot be undone.</item>
+    </plurals>
     <string name="bot_criado">Bot “%1$s” created. Add its points.</string>
     <string name="bot_default_name">My first bot</string>
     <string name="bot_new_name">New bot</string>
@@ -121,7 +125,10 @@
     <string name="msg_tap_failed">Android could not complete several taps. Check the target screen and try again.</string>
     <string name="msg_tap_failed_stopped">Clicker stopped: Android kept refusing the taps.</string>
     <string name="msg_split_screen">Clicker ready, but it stays paused while AutoClique is visible. Leave split screen or open the target in full screen.</string>
-    <string name="msg_tap_limit_reached">Stopped at the tap limit: %1$d.</string>
+    <plurals name="msg_tap_limit_reached">
+        <item quantity="one">Stopped at the limit of %1$d tap.</item>
+        <item quantity="other">Stopped at the limit of %1$d taps.</item>
+    </plurals>
     <string name="msg_time_limit_reached">Stopped at the time limit.</string>
     <string name="msg_capture_lost">Screen sharing ended. Color-triggered points are paused.</string>
     <string name="msg_capture_unreadable">Could not read the screen at “%1$s”. Check that the entire screen is being shared.</string>
@@ -129,6 +136,8 @@
     <string name="msg_stopped">Clicker stopped.</string>
     <string name="msg_a11y_off">The accessibility service was turned off. Clicker stopped.</string>
     <string name="msg_rotated">Screen rotated: points paused until you return to the original orientation.</string>
+    <string name="bubble_start">Start the clicker</string>
+    <string name="bubble_stop">Stop the clicker</string>
     <string name="msg_bubble_moved">Moved the bubble so it doesn\'t cover a tap point.</string>
     <string name="msg_bubble_over_point">Warning: the bubble is over a tap point. Drag it somewhere else.</string>
     <string name="msg_overlay_for_points">Allow “draw over other apps” to mark points.</string>
@@ -137,7 +146,11 @@
     <string name="msg_color_saved">Color saved.</string>
 
     <!-- Notifications -->
-    <string name="notif_running">Tapping — %1$d tap(s) so far</string>
+    <string name="notif_waiting_first_tap">Waiting for the first tap</string>
+    <plurals name="notif_running">
+        <item quantity="one">Tapping — %1$d tap so far</item>
+        <item quantity="other">Tapping — %1$d taps so far</item>
+    </plurals>
     <string name="notif_idle">Stopped — tap the bubble to start</string>
     <string name="notif_close">Close</string>
     <string name="notif_capture">Reading the screen color for the color trigger</string>
