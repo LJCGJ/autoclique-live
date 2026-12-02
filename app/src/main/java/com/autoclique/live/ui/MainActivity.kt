@@ -138,9 +138,14 @@ class MainActivity : AppCompatActivity() {
         b.btnBotExcluir.setOnClickListener {
             val bot = PointStore.botAtual() ?: return@setOnClickListener
             val qtd = PointStore.pontosDoBot(bot.id).size
+            val message = if (qtd == 0) {
+                getString(R.string.bot_excluir_vazio_msg, bot.name)
+            } else {
+                resources.getQuantityString(R.plurals.bot_excluir_msg, qtd, bot.name, qtd)
+            }
             AlertDialog.Builder(this)
                 .setTitle(R.string.bot_excluir_titulo)
-                .setMessage(resources.getQuantityString(R.plurals.bot_excluir_msg, qtd, bot.name, qtd))
+                .setMessage(message)
                 .setNegativeButton(R.string.cancel, null)
                 .setPositiveButton(R.string.delete) { _, _ ->
                     if (AutoClicker.running.value) AutoClicker.stop()

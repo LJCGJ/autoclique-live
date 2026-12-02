@@ -53,6 +53,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
+            android:labelFor="@+id/etInterval"
             android:text="@string/field_interval"
             android:textSize="12sp" />
 
@@ -76,6 +77,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
+            android:labelFor="@+id/etDuration"
             android:text="@string/field_duration"
             android:textSize="12sp" />
 
@@ -137,6 +139,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
+                android:labelFor="@+id/etPoll"
                 android:text="@string/field_poll"
                 android:textSize="12sp" />
 

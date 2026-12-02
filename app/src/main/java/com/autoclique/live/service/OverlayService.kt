@@ -15,6 +15,7 @@ import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.MotionEvent
 import android.view.View
+import android.view.ViewConfiguration
 import android.view.WindowManager
 import android.widget.FrameLayout
 import android.widget.Toast
@@ -185,6 +186,7 @@ class OverlayService : Service() {
         // O clique passa pelo performClick para o TalkBack e o acesso por
         // interruptor também conseguirem ligar e desligar o bot pela bolha.
         b.root.setOnClickListener { AutoClicker.toggle(this@OverlayService) }
+        val touchSlop = ViewConfiguration.get(themed).scaledTouchSlop
         b.root.setOnTouchListener(object : View.OnTouchListener {
             private var startX = 0
             private var startY = 0
@@ -193,7 +195,7 @@ class OverlayService : Service() {
             private var dragged = false
 
             override fun onTouch(v: View, e: MotionEvent): Boolean {
-                when (e.action) {
+                when (e.actionMasked) {
                     MotionEvent.ACTION_DOWN -> {
                         startX = params.x
                         startY = params.y
@@ -205,7 +207,7 @@ class OverlayService : Service() {
                     MotionEvent.ACTION_MOVE -> {
                         val dx = e.rawX - touchX
                         val dy = e.rawY - touchY
-                        if (abs(dx) > 12f || abs(dy) > 12f) dragged = true
+                        if (abs(dx) > touchSlop || abs(dy) > touchSlop) dragged = true
                         if (dragged) {
                             params.x = startX + dx.roundToInt()
                             params.y = startY + dy.roundToInt()
@@ -217,6 +219,7 @@ class OverlayService : Service() {
                         if (!dragged) v.performClick()
                         return true
                     }
+                    MotionEvent.ACTION_CANCEL -> return true
                 }
                 return false
             }
@@ -491,10 +494,13 @@ class OverlayService : Service() {
             .setSmallIcon(R.drawable.ic_stat_click)
             .setContentTitle(getString(R.string.app_name))
             .setContentText(
-                if (needsCapture) getString(R.string.status_capture_required)
-                else if (running) resources.getQuantityString(R.plurals.notif_running, clicks, clicks)
-                else if (clicks > 0) getString(R.string.status_stopped_count, clicks)
-                else getString(R.string.notif_idle)
+                when {
+                    needsCapture -> getString(R.string.status_capture_required)
+                    running && clicks == 0 -> getString(R.string.notif_waiting_first_tap)
+                    running -> resources.getQuantityString(R.plurals.notif_running, clicks, clicks)
+                    clicks > 0 -> getString(R.string.status_stopped_count, clicks)
+                    else -> getString(R.string.notif_idle)
+                }
             )
             .setOngoing(true)
             .setSilent(true)

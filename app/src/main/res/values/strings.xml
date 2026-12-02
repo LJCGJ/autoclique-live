@@ -63,6 +63,7 @@
     <string name="bot_criar_titulo">New bot</string>
     <string name="bot_renomear_titulo">Rename bot</string>
     <string name="bot_excluir_titulo">Delete bot</string>
+    <string name="bot_excluir_vazio_msg">Delete the bot “%1$s”? This cannot be undone.</string>
     <plurals name="bot_excluir_msg">
         <item quantity="one">Delete the bot “%1$s” and its %2$d point? This cannot be undone.</item>
         <item quantity="other">Delete the bot “%1$s” and its %2$d points? This cannot be undone.</item>
@@ -145,6 +146,7 @@
     <string name="msg_color_saved">Color saved.</string>
 
     <!-- Notifications -->
+    <string name="notif_waiting_first_tap">Waiting for the first tap</string>
     <plurals name="notif_running">
         <item quantity="one">Tapping — %1$d tap so far</item>
         <item quantity="other">Tapping — %1$d taps so far</item>

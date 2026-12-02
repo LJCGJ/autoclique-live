@@ -57,6 +57,7 @@
     <string name="bot_criar_titulo">Novo bot</string>
     <string name="bot_renomear_titulo">Renomear bot</string>
     <string name="bot_excluir_titulo">Excluir bot</string>
+    <string name="bot_excluir_vazio_msg">Excluir o bot “%1$s”? Isso não pode ser desfeito.</string>
     <plurals name="bot_excluir_msg">
         <item quantity="one">Excluir o bot “%1$s” e o %2$d ponto dele? Isso não pode ser desfeito.</item>
         <item quantity="many">Excluir o bot “%1$s” e os %2$d pontos dele? Isso não pode ser desfeito.</item>
@@ -138,6 +139,7 @@
     <string name="msg_read_failed">Não consegui ler a tela agora. Tente de novo.</string>
     <string name="msg_color_saved">Cor gravada.</string>
 
+    <string name="notif_waiting_first_tap">Aguardando o primeiro toque</string>
     <plurals name="notif_running">
         <item quantity="one">Clicando — %1$d toque até agora</item>
         <item quantity="many">Clicando — %1$d toques até agora</item>
