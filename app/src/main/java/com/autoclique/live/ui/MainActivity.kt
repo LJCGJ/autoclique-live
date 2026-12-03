@@ -252,7 +252,10 @@ class MainActivity : AppCompatActivity() {
                 toast(getString(R.string.backup_invalido))
                 return@launch
             }
-            PointStore.importar(conteudo)
+            if (!PointStore.importar(conteudo)) {
+                toast(getString(R.string.backup_limite, Backup.MAX_BOTS, Backup.MAX_POINTS))
+                return@launch
+            }
             val qtd = conteudo.bots.size
             toast(resources.getQuantityString(R.plurals.backup_importado, qtd, qtd))
         }
@@ -515,7 +518,7 @@ class MainActivity : AppCompatActivity() {
         d.sbTolerance.progress = point.tolerance
         d.colorBox.visibility = if (point.useColor) View.VISIBLE else View.GONE
         d.vColor.paintSwatch(point.targetColor)
-        d.tvColor.text = if (point.useColor) getString(R.string.editor_color_saved, hex(point.targetColor))
+        d.tvColor.text = if (point.hasColor) getString(R.string.editor_color_saved, hex(point.targetColor))
         else getString(R.string.editor_color_none)
         d.tvTolerance.text = getString(R.string.tolerance_value, getString(R.string.field_tolerance), point.tolerance)
 
@@ -556,6 +559,12 @@ class MainActivity : AppCompatActivity() {
                 val intervalo = Tempo.segundosParaMs(d.etInterval.text.toString())
                 if (intervalo == null) {
                     toast(getString(R.string.editor_interval_invalid))
+                    return@setOnClickListener
+                }
+                // Sem cor gravada o gatilho compararia a tela com targetColor = 0, e o
+                // motor ignora o alfa: o ponto só tocaria sobre preto puro.
+                if (d.cbColor.isChecked && !point.hasColor) {
+                    toast(getString(R.string.editor_color_required))
                     return@setOnClickListener
                 }
                 val updated = point.copy(
