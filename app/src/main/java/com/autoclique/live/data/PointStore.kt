@@ -176,14 +176,19 @@ object PointStore {
         return copia
     }
 
-    /** Soma bots e pontos vindos de um backup; nada do que já existe é alterado. */
+    /**
+     * Soma bots e pontos vindos de um backup; nada do que já existe é alterado.
+     * Devolve false, sem gravar nada, se a soma passar dos limites de um backup.
+     */
     @Synchronized
-    fun importar(conteudo: Backup.Content) {
+    fun importar(conteudo: Backup.Content): Boolean {
+        if (!Backup.fits(_bots.value.size, _points.value.size, conteudo)) return false
         val bots = _bots.value + conteudo.bots
         val pontos = _points.value + conteudo.points
         gravarConfiguracao(bots, pontos, _botAtivo.value)
         _bots.value = bots
         _points.value = pontos
+        return true
     }
 
     /** Remove o bot e todos os pontos dele. Nunca deixa a lista vazia. */

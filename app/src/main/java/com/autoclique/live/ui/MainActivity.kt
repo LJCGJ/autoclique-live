@@ -252,7 +252,10 @@ class MainActivity : AppCompatActivity() {
                 toast(getString(R.string.backup_invalido))
                 return@launch
             }
-            PointStore.importar(conteudo)
+            if (!PointStore.importar(conteudo)) {
+                toast(getString(R.string.backup_limite, Backup.MAX_BOTS, Backup.MAX_POINTS))
+                return@launch
+            }
             val qtd = conteudo.bots.size
             toast(resources.getQuantityString(R.plurals.backup_importado, qtd, qtd))
         }

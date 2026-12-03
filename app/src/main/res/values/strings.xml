@@ -178,6 +178,7 @@
     <string name="backup_sem_seletor">No file picker app was found on this device.</string>
     <string name="backup_falha_gravar">Could not save the file.</string>
     <string name="backup_grande_demais">Your bots exceed the size limit for a backup file.</string>
+    <string name="backup_limite">Importing this file would go over the limit of %1$d bots or %2$d points. Delete some bots and try again.</string>
     <string name="backup_invalido">This file is not an AutoClique Live backup.</string>
     <plurals name="backup_exportado">
         <item quantity="one">%1$d bot saved to the file.</item>
