@@ -38,11 +38,10 @@ executa cada uma conforme o sufixo e grava o resultado em equipe/respostas/:
 O Claude lê as respostas e registra as decisões aqui.
 
 ## Estado atual
-2026-12-03 — Rodada 1 concluída. Respostas em equipe/respostas/:
-001 (Codex, revisão técnica) e 003 (Gemini, experiência de uso).
-A v1.3 em andamento já tem: espera antes do primeiro toque, variação do
-intervalo, duplicar bot e ponto, exportar e importar JSON.
-Aguardando o Leonardo escolher o que entra da lista abaixo.
+2026-12-03 — Branch v1.3-equipe. Itens 1 e 2 prontos no commit f8768b8:
+compilam, passam nos testes JUnit e foram revisados pelo Codex (tarefa 021).
+Falta o teste no aparelho pelo Leonardo.
+Próximo: item 4 (rotação de 180 graus) e item 5 (validação da importação).
 
 ## Candidatos para a v1.3 (ordem sugerida pelo Claude)
 
@@ -76,6 +75,12 @@ Para depois da v1.3: execução dos pontos em sequência, menu rápido na bolha,
 laço que dorme até o próximo prazo, estado observável dos serviços.
 
 ## Decisões
+- 2026-12-03 — Itens 1 e 2: a cor da mira fica presa ao pixel em que foi lida
+  (classe PickedColor). Confirmar é bloqueado quando o ponto usa gatilho por
+  cor e não há cor válida para a posição. Mover um ponto apaga a cor guardada.
+  O editor não deixa ligar o gatilho sem cor (ClickPoint.hasColor).
+- 2026-12-03 — Ficou para o item 5: a importação ainda aceita useColor ligado
+  com targetColor zero, e o motor ignora o alfa ao comparar (Codex, tarefa 021).
 - 2026-12-03 — Leonardo deu autonomia ao Claude para decidir o escopo e
   conduzir a equipe. Entram na v1.3 os itens 1, 2, 4, 5, 7 e 8. Os itens 3 e 6
   mexem no ciclo de vida da captura e ficam para uma versão própria.
