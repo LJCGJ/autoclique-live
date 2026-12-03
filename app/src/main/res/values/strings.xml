@@ -51,8 +51,8 @@
 
     <string name="bot_label">Selected bot</string>
     <string name="bot_novo">+ New</string>
-    <string name="bot_limits">Limits</string>
-    <string name="bot_limits_title">Auto-stop</string>
+    <string name="bot_limits">Options</string>
+    <string name="bot_limits_title">Bot options</string>
     <string name="bot_limits_help">The next run stops when it reaches either limit. Leave a field blank or enter 0 for no limit.</string>
     <string name="bot_tap_limit">Confirmed taps</string>
     <string name="bot_time_limit">Run time (seconds)</string>
@@ -157,4 +157,31 @@
 
     <string name="channel_overlay_name">Clicker service</string>
     <string name="channel_capture_name">Screen color reading</string>
+
+    <!-- v1.3: opções do bot, duplicar e backup -->
+    <string name="bot_start_delay">Wait before the first tap (seconds)</string>
+    <string name="bot_jitter">Interval variation (%%, up to 50)</string>
+    <string name="bot_jitter_help">With 20, a 1 s interval becomes a random value between 0.8 and 1.2 s. Leave blank for a steady pace.</string>
+    <string name="bot_option_range">Enter a whole number from 0 to %1$d.</string>
+    <string name="msg_start_delay">Clicker on. First tap in %1$d s.</string>
+    <string name="bot_mais">More bot options</string>
+    <string name="bot_mais_simbolo" translatable="false">⋮</string>
+    <string name="bot_duplicar">Duplicate this bot</string>
+    <string name="bot_duplicado">Bot “%1$s” created with the same points.</string>
+    <string name="copy_name">%1$s (copy)</string>
+    <string name="point_duplicar">Duplicate point</string>
+    <string name="point_duplicado">Point “%1$s” created. Re-mark its position.</string>
+    <string name="backup_exportar">Export bots to a file</string>
+    <string name="backup_importar">Import bots from a file</string>
+    <string name="backup_sem_seletor">No file picker app was found on this device.</string>
+    <string name="backup_falha_gravar">Could not save the file.</string>
+    <string name="backup_invalido">This file is not an AutoClique Live backup.</string>
+    <plurals name="backup_exportado">
+        <item quantity="one">%1$d bot saved to the file.</item>
+        <item quantity="other">%1$d bots saved to the file.</item>
+    </plurals>
+    <plurals name="backup_importado">
+        <item quantity="one">%1$d bot imported. Your existing bots were kept.</item>
+        <item quantity="other">%1$d bots imported. Your existing bots were kept.</item>
+    </plurals>
 </resources>

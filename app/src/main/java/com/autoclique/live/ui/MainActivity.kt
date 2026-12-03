@@ -3,6 +3,7 @@ package com.autoclique.live.ui
 import android.Manifest
 import android.content.Intent
 import android.content.res.Configuration
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
@@ -14,6 +15,7 @@ import android.view.View
 import android.widget.AdapterView
 import android.widget.ArrayAdapter
 import android.widget.EditText
+import android.widget.PopupMenu
 import android.widget.SeekBar
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
@@ -28,6 +30,7 @@ import com.autoclique.live.R
 import com.autoclique.live.capture.CaptureService
 import com.autoclique.live.capture.ProjectionRequestActivity
 import com.autoclique.live.capture.ScreenCapture
+import com.autoclique.live.data.Backup
 import com.autoclique.live.data.PointStore
 import com.autoclique.live.databinding.ActivityMainBinding
 import com.autoclique.live.databinding.DialogBotLimitsBinding
@@ -40,8 +43,10 @@ import com.autoclique.live.util.Consent
 import com.autoclique.live.util.Insets
 import com.autoclique.live.util.Perms
 import com.autoclique.live.util.Tempo
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class MainActivity : AppCompatActivity() {
 
@@ -57,6 +62,11 @@ class MainActivity : AppCompatActivity() {
             private set
 
         /** Em tela dividida o app fica visível o tempo todo, então o clicador nunca sairia da pausa. */
+        private const val MENU_DUPLICAR = 1
+        private const val MENU_EXPORTAR = 2
+        private const val MENU_IMPORTAR = 3
+        private const val BACKUP_FILE_NAME = "autoclique-bots.json"
+
         @Volatile
         var isSplitScreen = false
             private set
@@ -70,6 +80,17 @@ class MainActivity : AppCompatActivity() {
 
     private val notifPermLauncher =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { refreshPermissions() }
+
+    private val exportLauncher =
+        registerForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+            if (uri != null) exportarPara(uri)
+        }
+
+    // "*/*": alguns gerenciadores de arquivo não reconhecem .json como application/json.
+    private val importLauncher =
+        registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+            if (uri != null) importarDe(uri)
+        }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -135,6 +156,22 @@ class MainActivity : AppCompatActivity() {
 
         b.btnBotLimits.setOnClickListener { PointStore.botAtual()?.let(::editarLimites) }
 
+        b.btnBotMais.setOnClickListener { anchor ->
+            PopupMenu(this, anchor).apply {
+                menu.add(0, MENU_DUPLICAR, 0, R.string.bot_duplicar)
+                menu.add(0, MENU_EXPORTAR, 1, R.string.backup_exportar)
+                menu.add(0, MENU_IMPORTAR, 2, R.string.backup_importar)
+                setOnMenuItemClickListener { item ->
+                    when (item.itemId) {
+                        MENU_DUPLICAR -> duplicarBotAtual()
+                        MENU_EXPORTAR -> abrirSeletorDeArquivo { exportLauncher.launch(BACKUP_FILE_NAME) }
+                        MENU_IMPORTAR -> abrirSeletorDeArquivo { importLauncher.launch(arrayOf("*/*")) }
+                    }
+                    true
+                }
+            }.show()
+        }
+
         b.btnBotExcluir.setOnClickListener {
             val bot = PointStore.botAtual() ?: return@setOnClickListener
             val qtd = PointStore.pontosDoBot(bot.id).size
@@ -155,11 +192,74 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun duplicarBotAtual() {
+        val bot = PointStore.botAtual() ?: return
+        val copia = PointStore.duplicarBot(bot.id, getString(R.string.copy_name, bot.name)) ?: return
+        toast(getString(R.string.bot_duplicado, copia.name))
+    }
+
+    /**
+     * O seletor de arquivos do sistema cobre o app; com o clicador ligado, os
+     * toques cairiam nele. Por isso o bot para antes.
+     */
+    private fun abrirSeletorDeArquivo(abrir: () -> Unit) {
+        if (AutoClicker.running.value) AutoClicker.stop()
+        runCatching(abrir).onFailure { toast(getString(R.string.backup_sem_seletor)) }
+    }
+
+    private fun exportarPara(uri: Uri) {
+        val texto = Backup.encode(PointStore.bots.value, PointStore.points.value)
+        val qtd = PointStore.bots.value.size
+        lifecycleScope.launch {
+            val ok = withContext(Dispatchers.IO) {
+                runCatching {
+                    // "wt" trunca: sem isso, sobrescrever um arquivo maior deixa lixo no fim.
+                    contentResolver.openOutputStream(uri, "wt")!!.use { it.write(texto.toByteArray(Charsets.UTF_8)) }
+                }.isSuccess
+            }
+            toast(
+                if (ok) resources.getQuantityString(R.plurals.backup_exportado, qtd, qtd)
+                else getString(R.string.backup_falha_gravar)
+            )
+        }
+    }
+
+    private fun importarDe(uri: Uri) {
+        lifecycleScope.launch {
+            val conteudo = withContext(Dispatchers.IO) {
+                runCatching {
+                    val texto = contentResolver.openInputStream(uri)!!.use { input ->
+                        // Lê um pouco além do limite só para detectar arquivo grande demais.
+                        val buffer = CharArray(Backup.MAX_CHARS + 1)
+                        val reader = input.reader(Charsets.UTF_8)
+                        var total = 0
+                        while (total < buffer.size) {
+                            val n = reader.read(buffer, total, buffer.size - total)
+                            if (n < 0) break
+                            total += n
+                        }
+                        String(buffer, 0, total)
+                    }
+                    Backup.decode(texto)
+                }.getOrNull()
+            }
+            if (conteudo == null) {
+                toast(getString(R.string.backup_invalido))
+                return@launch
+            }
+            PointStore.importar(conteudo)
+            val qtd = conteudo.bots.size
+            toast(resources.getQuantityString(R.plurals.backup_importado, qtd, qtd))
+        }
+    }
+
     private fun editarLimites(bot: Bot) {
         val fields = DialogBotLimitsBinding.inflate(layoutInflater)
         with(fields) {
             etTapLimit.setText(bot.tapLimit.takeIf { it > 0 }?.toString().orEmpty())
             etTimeLimit.setText(bot.timeLimitSeconds.takeIf { it > 0 }?.toString().orEmpty())
+            etStartDelay.setText(bot.startDelaySeconds.takeIf { it > 0 }?.toString().orEmpty())
+            etJitter.setText(bot.intervalJitterPercent.takeIf { it > 0 }?.toString().orEmpty())
         }
         val dialog = AlertDialog.Builder(this)
             .setTitle(R.string.bot_limits_title)
@@ -175,11 +275,20 @@ class MainActivity : AppCompatActivity() {
             return value
         }
 
+        fun readUpTo(field: EditText, max: Int): Int? {
+            val text = field.text.toString().trim()
+            val value = if (text.isEmpty()) 0 else text.toIntOrNull()?.takeIf { it in 0..max }
+            field.error = if (value == null) getString(R.string.bot_option_range, max) else null
+            return value
+        }
+
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
             val taps = readLimit(fields.etTapLimit)
             val seconds = readLimit(fields.etTimeLimit)
-            if (taps != null && seconds != null) {
-                PointStore.salvarLimites(bot.id, taps, seconds)
+            val delay = readUpTo(fields.etStartDelay, Bot.MAX_START_DELAY_SECONDS)
+            val jitter = readUpTo(fields.etJitter, Bot.MAX_JITTER_PERCENT)
+            if (taps != null && seconds != null && delay != null && jitter != null) {
+                PointStore.salvarOpcoes(bot.id, taps, seconds, delay, jitter)
                 dialog.dismiss()
             }
         }
@@ -465,6 +574,12 @@ class MainActivity : AppCompatActivity() {
         d.btnRemark.setOnClickListener {
             dialog.dismiss()
             launchPicker(point.id)
+        }
+        d.btnDuplicate.setOnClickListener {
+            // Copia o ponto como está salvo; o que foi digitado e não salvo fica de fora.
+            val copia = PointStore.duplicar(point.id, getString(R.string.copy_name, point.name))
+            dialog.dismiss()
+            if (copia != null) toast(getString(R.string.point_duplicado, copia.name))
         }
 
         dialog.show()
