@@ -59,3 +59,9 @@ tela-info.txt
 .DS_Store
 Thumbs.db
 Claude outputs/
+
+# -------------------------------------------------------- equipe de IAs
+# Respostas e tarefas ja executadas pelo equipe.ps1. Descartaveis.
+equipe/respostas/
+equipe/feito/
+equipe/executor.txt
