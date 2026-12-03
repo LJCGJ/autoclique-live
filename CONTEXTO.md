@@ -38,10 +38,11 @@ executa cada uma conforme o sufixo e grava o resultado em equipe/respostas/:
 O Claude lê as respostas e registra as decisões aqui.
 
 ## Estado atual
-2026-12-03 — Branch v1.3-equipe. Itens 1 e 2 prontos no commit f8768b8:
-compilam, passam nos testes JUnit e foram revisados pelo Codex (tarefa 021).
-Falta o teste no aparelho pelo Leonardo.
-Próximo: item 4 (rotação de 180 graus) e item 5 (validação da importação).
+2026-12-03 — Branch v1.3-equipe, enviada ao GitHub pelo Leonardo até o commit
+dos itens 1 e 2. Prontos: itens 1, 2 e 5. Cada um compila e passa nos testes
+na máquina do Leonardo e no Linux do Claude (testes, lint, debug e release com
+R8), e foi revisado pelo Codex. Falta o teste no aparelho.
+O item 4 saiu da v1.3 (ver Decisões). Próximo: itens 7 e 8.
 
 ## Candidatos para a v1.3 (ordem sugerida pelo Claude)
 
@@ -75,6 +76,18 @@ Para depois da v1.3: execução dos pontos em sequência, menu rápido na bolha,
 laço que dorme até o próximo prazo, estado observável dos serviços.
 
 ## Decisões
+- 2026-12-03 — Item 5: Backup.decode lê números com wholeNumber() em vez de
+  optInt. Coordenada fora de 0..MAX_COORD, limite de bot acima de Int, cor fora
+  de faixa e tamanho de tela pela metade recusam o arquivo. Gatilho por cor sem
+  cor continua ligado (sem cor ele não dispara; desligar faria tocar às cegas).
+  Teto de intervalo de um ano. Importação que estoura o acervo é recusada.
+- 2026-12-03 — Item 4 (rotação de 180 graus) sai da v1.3. Numa rotação de 180
+  graus o sistema de coordenadas da tela continua o mesmo; o alvo só se desloca
+  pela diferença de recorte e de barra de navegação entre os dois lados.
+  Pausar em toda rotação diferente da gravada quebraria quem marca num lado e
+  usa no outro. Fica para depois, comparando os recortes em vez da rotação.
+- 2026-12-03 — Aceito: aviso de lint PluralsCandidate em backup_limite (a
+  mensagem mostra limites fixos, não quantidades).
 - 2026-12-03 — Itens 1 e 2: a cor da mira fica presa ao pixel em que foi lida
   (classe PickedColor). Confirmar é bloqueado quando o ponto usa gatilho por
   cor e não há cor válida para a posição. Mover um ponto apaga a cor guardada.
