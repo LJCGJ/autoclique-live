@@ -103,6 +103,7 @@
     <string name="editor_position">Position: x %1$d, y %2$d</string>
     <string name="editor_color_saved">Saved color: %1$s</string>
     <string name="editor_color_none">No color saved — use “Re-mark position”.</string>
+    <string name="editor_color_required">Save a color before turning the trigger on: tap “Re-mark position”, then “Save color”.</string>
     <string name="editor_interval_invalid">Enter the interval in seconds, for example 1 or 0.5.</string>
 
     <!-- List item details -->
@@ -144,6 +145,7 @@
     <string name="msg_capture_then_color">Allow screen capture and tap “Save color” again.</string>
     <string name="msg_read_failed">Couldn\'t read the screen right now. Try again.</string>
     <string name="msg_color_saved">Color saved.</string>
+    <string name="msg_color_needed">This point uses the color trigger: tap “Save color” before confirming, or cancel.</string>
 
     <!-- Notifications -->
     <string name="notif_waiting_first_tap">Waiting for the first tap</string>

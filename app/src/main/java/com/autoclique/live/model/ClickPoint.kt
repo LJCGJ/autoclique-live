@@ -33,6 +33,13 @@ data class ClickPoint(
     var screenW: Int = 0,
     var screenH: Int = 0
 ) {
+    /**
+     * Há uma cor gravada? A leitura da tela sempre devolve alfa 255, então alfa 0
+     * (o padrão) significa que nenhuma cor foi amostrada para este ponto. O motor
+     * ignora o alfa ao comparar, por isso quem liga o gatilho deve checar isto antes.
+     */
+    val hasColor: Boolean get() = (targetColor ushr 24) != 0
+
     fun toJson(): JSONObject = JSONObject().apply {
         put("id", id)
         put("botId", botId)

@@ -102,8 +102,8 @@ class OverlayService : Service() {
     // Estado do seletor
     private var pickX = 0
     private var pickY = 0
-    private var pickedColor: Int? = null
-    private var colorInherited = false
+    /** Cor amostrada na mira; qualquer movimento a descarta. */
+    private val picked = PickedColor()
     private var editingId: String? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -310,8 +310,10 @@ class OverlayService : Service() {
         val p = OverlayPickerBinding.inflate(LayoutInflater.from(themed))
 
         val existing = PointStore.find(editingId)
-        pickedColor = existing?.takeIf { it.useColor }?.targetColor
-        colorInherited = pickedColor != null
+        picked.clear()
+        // Só herda uma cor de verdade: versões antigas deixavam salvar o gatilho
+        // ligado sem cor nenhuma (targetColor = 0).
+        existing?.takeIf { it.useColor && it.hasColor }?.let { picked.set(it.targetColor, it.x, it.y) }
         val metrics = ScreenCapture.realSize(this)
         pickX = existing?.x ?: (metrics.first / 2)
         pickY = existing?.y ?: (metrics.second / 2)
@@ -334,11 +336,9 @@ class OverlayService : Service() {
                 MotionEvent.ACTION_DOWN, MotionEvent.ACTION_MOVE, MotionEvent.ACTION_UP -> {
                     pickX = e.rawX.roundToInt()
                     pickY = e.rawY.roundToInt()
-                    // Mudou de lugar: a cor gravada era do botão antigo, não vale mais.
-                    if (colorInherited) {
-                        colorInherited = false
-                        pickedColor = null
-                    }
+                    // Mudou de lugar: a cor era do pixel antigo, não vale mais — nem a
+                    // herdada do ponto em edição, nem uma recém-gravada.
+                    picked.movedTo(pickX, pickY)
                     updateCrosshair(p)
                     true
                 }
@@ -365,8 +365,8 @@ class OverlayService : Service() {
         lp.topMargin = pickY - size / 2
         p.crosshair.layoutParams = lp
         p.coords.text = getString(R.string.picker_coords, pickX, pickY) +
-            (pickedColor?.let { "   •   ${hex(it)}" } ?: "")
-        p.swatch.paintSwatch(pickedColor)
+            (picked.color?.let { "   •   ${hex(it)}" } ?: "")
+        p.swatch.paintSwatch(picked.color)
     }
 
     private fun grabColor(p: OverlayPickerBinding) {
@@ -379,6 +379,8 @@ class OverlayService : Service() {
         // um tempo fixo, espera chegarem quadros NOVOS — senão a cor gravada seria a
         // do scrim escuro por cima do botão, e o gatilho nunca casaria.
         val before = ScreenCapture.frameId
+        val sampleX = pickX
+        val sampleY = pickY
         p.root.visibility = View.INVISIBLE
         scope.launch {
             var waited = 0L
@@ -387,13 +389,18 @@ class OverlayService : Service() {
                 waited += 50
             }
             val fresh = ScreenCapture.frameId >= before + 2
-            val color = if (fresh) ScreenCapture.pixelAt(pickX, pickY) else null
+            val color = if (fresh) ScreenCapture.pixelAt(sampleX, sampleY) else null
             p.root.visibility = View.VISIBLE
+            // A mira foi fechada ou trocada enquanto a leitura esperava: o resultado
+            // pertence à mira antiga e não pode cair no estado da nova.
+            if (picker !== p) return@launch
             if (color == null) {
                 toast(getString(R.string.msg_read_failed))
             } else {
-                pickedColor = color
-                colorInherited = false
+                picked.set(color, sampleX, sampleY)
+                // Se a mira saiu do lugar enquanto a leitura esperava os quadros,
+                // a cor já nasce vencida.
+                picked.movedTo(pickX, pickY)
                 updateCrosshair(p)
                 toast(getString(R.string.msg_color_saved))
             }
@@ -402,12 +409,23 @@ class OverlayService : Service() {
 
     private fun confirmPoint() {
         val existing = PointStore.find(editingId)
+        // O ponto usa gatilho por cor e não há cor válida para esta posição (a mira
+        // saiu do lugar, ou o ponto vem de uma versão que salvava o gatilho sem cor):
+        // salvar assim deixaria o gatilho comparando a tela com a cor errada.
+        if (existing?.useColor == true && picked.color == null) {
+            toast(getString(R.string.msg_color_needed))
+            return
+        }
+        // Mudou de posição sem nova gravação: a cor guardada era de outro pixel.
+        // Apaga, para o editor não deixar religar o gatilho com ela.
+        val moved = existing != null && (existing.x != pickX || existing.y != pickY)
+        val keptColor = if (moved) 0 else (existing?.targetColor ?: 0)
         val (sw, sh) = ScreenCapture.realSize(this)
         val point = (existing ?: ClickPoint(name = PointStore.suggestName())).copy(
             x = pickX,
             y = pickY,
-            useColor = pickedColor != null || (existing?.useColor ?: false),
-            targetColor = pickedColor ?: existing?.targetColor ?: 0,
+            useColor = picked.color != null,
+            targetColor = picked.color ?: keptColor,
             screenW = sw,
             screenH = sh
         )
@@ -424,8 +442,7 @@ class OverlayService : Service() {
         picker?.let { runCatching { wm.removeView(it.root) } }
         picker = null
         editingId = null
-        pickedColor = null
-        colorInherited = false
+        picked.clear()
         bubble?.root?.visibility = View.VISIBLE
     }
 
