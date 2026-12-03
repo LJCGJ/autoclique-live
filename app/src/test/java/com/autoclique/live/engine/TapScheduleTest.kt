@@ -40,4 +40,21 @@ class TapScheduleTest {
         assertFalse(AutoClicker.colorMatches(0, 0xFFFFFF, 99))
         assertTrue(AutoClicker.colorMatches(0, 0xFFFFFF, 100))
     }
+
+    @Test
+    fun jitterKeepsTheIntervalWhenDisabled() {
+        assertEquals(1000L, jitteredInterval(1000L, 0, 0.9))
+    }
+
+    @Test
+    fun jitterStaysInsideTheConfiguredRange() {
+        assertEquals(800L, jitteredInterval(1000L, 20, 0.0))
+        assertEquals(1000L, jitteredInterval(1000L, 20, 0.5))
+        assertTrue(jitteredInterval(1000L, 20, 0.999999) in 1199L..1200L)
+    }
+
+    @Test
+    fun jitterNeverGoesBelowTheMinimumInterval() {
+        assertEquals(50L, jitteredInterval(50L, 50, 0.0))
+    }
 }

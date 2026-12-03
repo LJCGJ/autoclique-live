@@ -49,6 +49,15 @@
                 android:text="@string/remark" />
         </LinearLayout>
 
+        <Button
+            android:id="@+id/btnDuplicate"
+            style="?attr/materialButtonOutlinedStyle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="end"
+            android:minWidth="0dp"
+            android:text="@string/point_duplicar" />
+
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"

@@ -35,6 +35,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlin.random.Random
 
 /**
  * Agendador dos cliques. Cada ponto tem seu próprio relógio, então dá para ter
@@ -151,11 +152,12 @@ object AutoClicker {
                 }
             }
         }
-        say(app.getString(when {
-            MainActivity.isVisible && MainActivity.isSplitScreen -> R.string.msg_split_screen
-            MainActivity.isVisible -> R.string.msg_open_target_to_start
-            else -> R.string.msg_started
-        }))
+        say(when {
+            MainActivity.isVisible && MainActivity.isSplitScreen -> app.getString(R.string.msg_split_screen)
+            MainActivity.isVisible -> app.getString(R.string.msg_open_target_to_start)
+            bot.startDelaySeconds > 0 -> app.getString(R.string.msg_start_delay, bot.startDelaySeconds)
+            else -> app.getString(R.string.msg_started)
+        })
     }
 
     @Synchronized
@@ -205,6 +207,8 @@ object AutoClicker {
         var failedGestures = 0
         var wasDevicePaused = false
         var deviceResumedAtMs = 0L
+        // O atraso inicial começa a contar quando o alvo fica livre pela primeira vez.
+        var firstTapAllowedAtMs: Long? = null
         screenDirty = false
 
         while (bot.id == PointStore.botAtivo.value) {
@@ -249,6 +253,15 @@ object AutoClicker {
                 delay(settleRemaining)
                 continue
             }
+            val startAt = firstTapAllowedAtMs ?: (now + bot.startDelaySeconds * 1000L).also {
+                firstTapAllowedAtMs = it
+            }
+            if (now < startAt) {
+                // O atraso inicial não gasta o limite de tempo.
+                timer.pause()
+                delay(minOf(startAt - now, PAUSED_CHECK_MS))
+                continue
+            }
             if (limitMs > 0 && timer.elapsedMs() >= limitMs) {
                 say(ctx.getString(R.string.msg_time_limit_reached))
                 return
@@ -265,7 +278,10 @@ object AutoClicker {
 
             var attemptedTap = false
             for (p in schedule.due(active, now)) {
-                if (p.useColor && captureLost) continue
+                if (p.useColor && captureLost) {
+                    schedule.defer(p.id, now, PAUSED_CHECK_MS)
+                    continue
+                }
                 val wrongSize = p.screenW > 0 && (p.screenW != screen.first || p.screenH != screen.second)
                 if (wrongSize || p.x !in 0 until screen.first || p.y !in 0 until screen.second) {
                     schedule.defer(p.id, now, SCREEN_CHECK_MS)
@@ -306,7 +322,11 @@ object AutoClicker {
                 attemptedTap = true
                 val completed = svc.tap(p.x, p.y, p.tapDurationMs)
                 currentCoroutineContext().ensureActive()
-                schedule.defer(p.id, startedAt, p.intervalMs)
+                schedule.defer(
+                    p.id,
+                    startedAt,
+                    jitteredInterval(p.intervalMs, bot.intervalJitterPercent, Random.nextDouble())
+                )
                 if (completed) {
                     failedGestures = 0
                     _clickCount.value += 1

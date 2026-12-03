@@ -45,8 +45,8 @@
 
     <string name="bot_label">Bot selecionado</string>
     <string name="bot_novo">+ Novo</string>
-    <string name="bot_limits">Limites</string>
-    <string name="bot_limits_title">Parada automática</string>
+    <string name="bot_limits">Opções</string>
+    <string name="bot_limits_title">Opções do bot</string>
     <string name="bot_limits_help">Na próxima execução, o bot para ao atingir qualquer um dos limites. Deixe o campo vazio ou digite 0 para rodar sem esse limite.</string>
     <string name="bot_tap_limit">Toques confirmados</string>
     <string name="bot_time_limit">Tempo de execução (segundos)</string>
@@ -151,4 +151,32 @@
 
     <string name="channel_overlay_name">Serviço do clicador</string>
     <string name="channel_capture_name">Leitura de cor da tela</string>
+
+    <!-- v1.3: opções do bot, duplicar e backup -->
+    <string name="bot_start_delay">Espera antes do primeiro toque (segundos)</string>
+    <string name="bot_jitter" formatted="false">Variação do intervalo (%, até 50)</string>
+    <string name="bot_jitter_help">Com 20, um intervalo de 1 s vira um valor sorteado entre 0,8 e 1,2 s. Deixe vazio para um ritmo fixo.</string>
+    <string name="bot_option_range">Digite um número inteiro de 0 a %1$d.</string>
+    <string name="msg_start_delay">Clicador ligado. Primeiro toque em %1$d s.</string>
+    <string name="bot_mais">Mais opções do bot</string>
+    <string name="bot_duplicar">Duplicar este bot</string>
+    <string name="bot_duplicado">Bot “%1$s” criado com os mesmos pontos.</string>
+    <string name="copy_name">%1$s (cópia)</string>
+    <string name="point_duplicar">Duplicar ponto</string>
+    <string name="point_duplicado">Ponto “%1$s” criado. Marque a posição dele de novo.</string>
+    <string name="backup_exportar">Exportar bots para um arquivo</string>
+    <string name="backup_importar">Importar bots de um arquivo</string>
+    <string name="backup_sem_seletor">Nenhum app de arquivos foi encontrado neste aparelho.</string>
+    <string name="backup_falha_gravar">Não foi possível salvar o arquivo.</string>
+    <string name="backup_invalido">Este arquivo não é um backup do AutoClique Live.</string>
+    <plurals name="backup_exportado">
+        <item quantity="one">%1$d bot salvo no arquivo.</item>
+        <item quantity="many">%1$d bots salvos no arquivo.</item>
+        <item quantity="other">%1$d bots salvos no arquivo.</item>
+    </plurals>
+    <plurals name="backup_importado">
+        <item quantity="one">%1$d bot importado. Os bots que você já tinha foram mantidos.</item>
+        <item quantity="many">%1$d bots importados. Os bots que você já tinha foram mantidos.</item>
+        <item quantity="other">%1$d bots importados. Os bots que você já tinha foram mantidos.</item>
+    </plurals>
 </resources>

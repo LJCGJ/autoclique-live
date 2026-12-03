@@ -225,6 +225,20 @@
                 android:paddingStart="8dp"
                 android:paddingEnd="8dp"
                 android:text="@string/bot_excluir" />
+
+            <Button
+                android:id="@+id/btnBotMais"
+                style="?attr/materialButtonOutlinedStyle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
+                android:contentDescription="@string/bot_mais"
+                android:insetLeft="0dp"
+                android:insetRight="0dp"
+                android:minWidth="48dp"
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp"
+                android:text="@string/bot_mais_simbolo" />
         </LinearLayout>
     </LinearLayout>
 

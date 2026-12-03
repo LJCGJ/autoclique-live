@@ -61,14 +61,25 @@ Toque em **Iniciar** (ou na bolha flutuante). A bolha fica verde enquanto está 
 
 **Encerrar** fecha tudo: laço de cliques, bolha e leitura de tela.
 
-### Parada automática
+### Opções do bot
 
-O botão **Limites**, ao lado do bot selecionado, define quando ele deve parar sozinho:
+O botão **Opções**, ao lado do bot selecionado, define quando ele deve parar sozinho e como ele começa:
 
 - **Toques confirmados** — para ao atingir esse número de toques que o Android confirmou.
 - **Tempo de execução** — para depois desse tempo, em segundos. O tempo fica congelado enquanto o AutoClique está visível, a tela está apagada ou bloqueada, ou todos os pontos ativos aguardam a reautorização da captura.
 
-Campo vazio ou 0 significa sem limite. A mudança vale a partir da próxima vez que você iniciar o bot.
+- **Espera antes do primeiro toque** — segundos entre ligar o bot (e o app alvo ficar livre) e o primeiro toque. Essa espera não gasta o limite de tempo.
+- **Variação do intervalo** — de 0 a 50%. Com 20, um intervalo de 1 s vira um valor sorteado entre 0,8 e 1,2 s a cada toque.
+
+Campo vazio ou 0 desliga a opção. A mudança vale a partir da próxima vez que você iniciar o bot.
+
+### Duplicar, exportar e importar
+
+- **Duplicar ponto** fica no editor do ponto; a cópia nasce na mesma posição, então marque a posição dela de novo.
+- O botão **⋮**, na linha dos bots, tem **Duplicar este bot**, **Exportar bots para um arquivo** e **Importar bots de um arquivo**.
+- A exportação grava todos os bots e pontos em um arquivo `.json` no lugar que você escolher. A importação **soma** os bots do arquivo aos que já existem; nada é apagado nem sobrescrito.
+- As coordenadas são em pixels: em um aparelho com outra resolução, marque as posições de novo.
+- Se o clicador estiver ligado, ele para antes de abrir o seletor de arquivos.
 
 ---
 

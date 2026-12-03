@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import org.json.JSONArray
+import java.util.UUID
 
 /**
  * Guarda os bots e seus pontos em SharedPreferences (JSON). Nada sai do aparelho.
@@ -139,12 +140,44 @@ object PointStore {
     }
 
     @Synchronized
-    fun salvarLimites(id: String, tapLimit: Int, timeLimitSeconds: Int) {
+    fun salvarOpcoes(id: String, tapLimit: Int, timeLimitSeconds: Int, startDelaySeconds: Int, jitterPercent: Int) {
         val lista = _bots.value.map {
-            if (it.id == id) it.copy(tapLimit = tapLimit, timeLimitSeconds = timeLimitSeconds) else it
+            if (it.id == id) it.copy(
+                tapLimit = tapLimit,
+                timeLimitSeconds = timeLimitSeconds,
+                startDelaySeconds = startDelaySeconds.coerceIn(0, Bot.MAX_START_DELAY_SECONDS),
+                intervalJitterPercent = jitterPercent.coerceIn(0, Bot.MAX_JITTER_PERCENT)
+            ) else it
         }
         _bots.value = lista
         gravarBots(lista)
+    }
+
+    /** Copia o bot e todos os pontos dele, e seleciona a cópia. */
+    @Synchronized
+    fun duplicarBot(id: String, nome: String): Bot? {
+        val original = _bots.value.firstOrNull { it.id == id } ?: return null
+        val copia = original.copy(id = UUID.randomUUID().toString(), name = nome)
+        val bots = _bots.value + copia
+        val pontos = _points.value + _points.value.filter { it.botId == id }
+            .map { it.copy(id = UUID.randomUUID().toString(), botId = copia.id) }
+        _bots.value = bots
+        _points.value = pontos
+        gravarBots(bots)
+        gravarPontos(pontos)
+        selecionarBot(copia.id)
+        return copia
+    }
+
+    /** Soma bots e pontos vindos de um backup; nada do que já existe é alterado. */
+    @Synchronized
+    fun importar(conteudo: Backup.Content) {
+        val bots = _bots.value + conteudo.bots
+        val pontos = _points.value + conteudo.points
+        _bots.value = bots
+        _points.value = pontos
+        gravarBots(bots)
+        gravarPontos(pontos)
     }
 
     /** Remove o bot e todos os pontos dele. Nunca deixa a lista vazia. */
@@ -198,6 +231,15 @@ object PointStore {
         val lista = _points.value.filterNot { it.id == id }
         _points.value = lista
         gravarPontos(lista)
+    }
+
+    /** Copia o ponto dentro do mesmo bot. */
+    @Synchronized
+    fun duplicar(id: String, nome: String): ClickPoint? {
+        val original = find(id) ?: return null
+        val copia = original.copy(id = UUID.randomUUID().toString(), name = nome)
+        upsert(copia)
+        return copia
     }
 
     fun find(id: String?): ClickPoint? = _points.value.firstOrNull { it.id == id }
