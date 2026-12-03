@@ -208,18 +208,23 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun exportarPara(uri: Uri) {
-        val texto = Backup.encode(PointStore.bots.value, PointStore.points.value)
-        val qtd = PointStore.bots.value.size
+        val bots = PointStore.bots.value
+        val pontos = PointStore.points.value
         lifecycleScope.launch {
-            val ok = withContext(Dispatchers.IO) {
+            val resultado = withContext(Dispatchers.IO) {
                 runCatching {
+                    val texto = Backup.encode(bots, pontos)
                     // "wt" trunca: sem isso, sobrescrever um arquivo maior deixa lixo no fim.
-                    contentResolver.openOutputStream(uri, "wt")!!.use { it.write(texto.toByteArray(Charsets.UTF_8)) }
-                }.isSuccess
+                    val arquivo = checkNotNull(contentResolver.openOutputStream(uri, "wt"))
+                    arquivo.use { it.write(texto.toByteArray(Charsets.UTF_8)) }
+                }
             }
             toast(
-                if (ok) resources.getQuantityString(R.plurals.backup_exportado, qtd, qtd)
-                else getString(R.string.backup_falha_gravar)
+                when {
+                    resultado.isSuccess -> resources.getQuantityString(R.plurals.backup_exportado, bots.size, bots.size)
+                    resultado.exceptionOrNull() is Backup.BackupTooLarge -> getString(R.string.backup_grande_demais)
+                    else -> getString(R.string.backup_falha_gravar)
+                }
             )
         }
     }

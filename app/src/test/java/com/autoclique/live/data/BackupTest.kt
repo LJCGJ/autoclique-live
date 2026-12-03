@@ -44,6 +44,34 @@ class BackupTest {
     }
 
     @Test
+    fun rejectsAmbiguousBotsAndMalformedPointEntries() {
+        val files = listOf(
+            """{"bots":[{"id":"b1"},{"id":"b1"}],"points":[]}""",
+            """{"bots":[{"id":"b1"}],"points":{}}""",
+            """{"bots":[{"id":"b1"}],"points":[null]}""",
+            """{"bots":[{"id":"b1"}],"points":[{"botId":"b1","y":200}]}""",
+            """{"bots":[{"id":"b1"}],"points":[{"botId":"b1","x":"unknown","y":200}]}"""
+        )
+        for (content in files) {
+            val text = """{"format":"${Backup.FORMAT}","version":${Backup.VERSION},${content.drop(1)}"""
+            assertThrows(Backup.InvalidBackup::class.java) { Backup.decode(text) }
+        }
+    }
+
+    @Test
+    fun refusesToExportFilesThatExceedTheImportLimits() {
+        val bots = List(Backup.MAX_BOTS + 1) { Bot(id = "bot-$it") }
+        val points = List(Backup.MAX_POINTS + 1) { point.copy(id = "point-$it") }
+        val longName = "a".repeat(Backup.MAX_CHARS)
+
+        assertThrows(Backup.BackupTooLarge::class.java) { Backup.encode(bots, emptyList()) }
+        assertThrows(Backup.BackupTooLarge::class.java) { Backup.encode(listOf(bot), points) }
+        assertThrows(Backup.BackupTooLarge::class.java) {
+            Backup.encode(listOf(bot.copy(name = longName)), emptyList())
+        }
+    }
+
+    @Test
     fun clampsUnsafeValuesFromEditedFiles() {
         val text = """{"format":"autoclique-live-backup","version":1,
             "bots":[{"id":"b","name":"   "}],

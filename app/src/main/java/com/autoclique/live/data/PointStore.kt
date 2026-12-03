@@ -119,6 +119,14 @@ object PointStore {
         prefs?.edit()?.putString(KEY_BOTS, arr.toString())?.apply()
     }
 
+    private fun gravarConfiguracao(bots: List<Bot>, pontos: List<ClickPoint>, selecionado: String) {
+        prefs?.edit()
+            ?.putString(KEY_BOTS, JSONArray(bots.map { it.toJson() }).toString())
+            ?.putString(KEY_POINTS, JSONArray(pontos.map { it.toJson() }).toString())
+            ?.putString(KEY_BOT_ATIVO, selecionado)
+            ?.apply()
+    }
+
     // ---------------------------------------------------------------- bots
 
     @Synchronized
@@ -161,11 +169,10 @@ object PointStore {
         val bots = _bots.value + copia
         val pontos = _points.value + _points.value.filter { it.botId == id }
             .map { it.copy(id = UUID.randomUUID().toString(), botId = copia.id) }
+        gravarConfiguracao(bots, pontos, copia.id)
         _bots.value = bots
         _points.value = pontos
-        gravarBots(bots)
-        gravarPontos(pontos)
-        selecionarBot(copia.id)
+        _botAtivo.value = copia.id
         return copia
     }
 
@@ -174,10 +181,9 @@ object PointStore {
     fun importar(conteudo: Backup.Content) {
         val bots = _bots.value + conteudo.bots
         val pontos = _points.value + conteudo.points
+        gravarConfiguracao(bots, pontos, _botAtivo.value)
         _bots.value = bots
         _points.value = pontos
-        gravarBots(bots)
-        gravarPontos(pontos)
     }
 
     /** Remove o bot e todos os pontos dele. Nunca deixa a lista vazia. */

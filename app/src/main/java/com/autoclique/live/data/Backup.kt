@@ -27,14 +27,19 @@ object Backup {
 
     class InvalidBackup(message: String) : Exception(message)
 
+    class BackupTooLarge : Exception()
+
     fun encode(bots: List<Bot>, points: List<ClickPoint>): String {
         val ids = bots.map { it.id }.toSet()
+        val includedPoints = points.filter { it.botId in ids }
+        if (bots.size > MAX_BOTS || includedPoints.size > MAX_POINTS) throw BackupTooLarge()
         return JSONObject()
             .put("format", FORMAT)
             .put("version", VERSION)
             .put("bots", JSONArray().apply { bots.forEach { put(it.toJson()) } })
-            .put("points", JSONArray().apply { points.filter { it.botId in ids }.forEach { put(it.toJson()) } })
-            .toString(2)
+            .put("points", JSONArray().apply { includedPoints.forEach { put(it.toJson()) } })
+            .toString()
+            .also { if (it.length > MAX_CHARS) throw BackupTooLarge() }
     }
 
     /**
@@ -53,22 +58,34 @@ object Backup {
         if (root.optInt("version", 0) !in 1..VERSION) throw InvalidBackup("unsupported version")
 
         val botsJson = root.optJSONArray("bots") ?: throw InvalidBackup("no bots")
-        val pointsJson = root.optJSONArray("points") ?: JSONArray()
+        val pointsJson = if (root.has("points")) {
+            root.optJSONArray("points") ?: throw InvalidBackup("invalid points")
+        } else {
+            JSONArray()
+        }
         if (botsJson.length() == 0) throw InvalidBackup("no bots")
         if (botsJson.length() > MAX_BOTS || pointsJson.length() > MAX_POINTS) throw InvalidBackup("too many items")
 
         val newIds = mutableMapOf<String, String>()
-        val bots = (0 until botsJson.length()).mapNotNull { botsJson.optJSONObject(it) }.map { o ->
+        val bots = (0 until botsJson.length()).map { index ->
+            val o = botsJson.optJSONObject(index) ?: throw InvalidBackup("invalid bot")
+            val oldId = o.optString("id", "")
+            if (oldId.isBlank() || oldId in newIds) throw InvalidBackup("invalid bot id")
             val old = Bot.fromJson(o)
             val fresh = UUID.randomUUID().toString()
-            newIds[old.id] = fresh
+            newIds[oldId] = fresh
             old.copy(id = fresh, name = cleanName(old.name, "Bot"))
         }
-        if (bots.isEmpty()) throw InvalidBackup("no bots")
 
-        val points = (0 until pointsJson.length()).mapNotNull { pointsJson.optJSONObject(it) }.mapNotNull { o ->
+        val points = (0 until pointsJson.length()).mapNotNull { index ->
+            val o = pointsJson.optJSONObject(index) ?: throw InvalidBackup("invalid point")
+            val oldBotId = o.optString("botId", "")
+            if (oldBotId.isBlank()) throw InvalidBackup("missing point bot")
+            val botId = newIds[oldBotId] ?: return@mapNotNull null
+            if (o.optInt("x", Int.MIN_VALUE) == Int.MIN_VALUE || o.optInt("y", Int.MIN_VALUE) == Int.MIN_VALUE) {
+                throw InvalidBackup("missing point coordinates")
+            }
             val old = ClickPoint.fromJson(o)
-            val botId = newIds[old.botId] ?: return@mapNotNull null
             old.copy(
                 id = UUID.randomUUID().toString(),
                 botId = botId,

@@ -168,6 +168,7 @@
     <string name="backup_importar">Importar bots de um arquivo</string>
     <string name="backup_sem_seletor">Nenhum app de arquivos foi encontrado neste aparelho.</string>
     <string name="backup_falha_gravar">Não foi possível salvar o arquivo.</string>
+    <string name="backup_grande_demais">Seus bots excedem o limite de tamanho de um arquivo de backup.</string>
     <string name="backup_invalido">Este arquivo não é um backup do AutoClique Live.</string>
     <plurals name="backup_exportado">
         <item quantity="one">%1$d bot salvo no arquivo.</item>
