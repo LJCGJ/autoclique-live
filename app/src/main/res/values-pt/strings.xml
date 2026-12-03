@@ -154,7 +154,7 @@
 
     <!-- v1.3: opções do bot, duplicar e backup -->
     <string name="bot_start_delay">Espera antes do primeiro toque (segundos)</string>
-    <string name="bot_jitter">Variação do intervalo (%%, até 50)</string>
+    <string name="bot_jitter" formatted="false">Variação do intervalo (%, até 50)</string>
     <string name="bot_jitter_help">Com 20, um intervalo de 1 s vira um valor sorteado entre 0,8 e 1,2 s. Deixe vazio para um ritmo fixo.</string>
     <string name="bot_option_range">Digite um número inteiro de 0 a %1$d.</string>
     <string name="msg_start_delay">Clicador ligado. Primeiro toque em %1$d s.</string>

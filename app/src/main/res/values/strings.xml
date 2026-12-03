@@ -160,7 +160,7 @@
 
     <!-- v1.3: opções do bot, duplicar e backup -->
     <string name="bot_start_delay">Wait before the first tap (seconds)</string>
-    <string name="bot_jitter">Interval variation (%%, up to 50)</string>
+    <string name="bot_jitter" formatted="false">Interval variation (%, up to 50)</string>
     <string name="bot_jitter_help">With 20, a 1 s interval becomes a random value between 0.8 and 1.2 s. Leave blank for a steady pace.</string>
     <string name="bot_option_range">Enter a whole number from 0 to %1$d.</string>
     <string name="msg_start_delay">Clicker on. First tap in %1$d s.</string>
