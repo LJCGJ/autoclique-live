@@ -265,7 +265,10 @@ object AutoClicker {
 
             var attemptedTap = false
             for (p in schedule.due(active, now)) {
-                if (p.useColor && captureLost) continue
+                if (p.useColor && captureLost) {
+                    schedule.defer(p.id, now, PAUSED_CHECK_MS)
+                    continue
+                }
                 val wrongSize = p.screenW > 0 && (p.screenW != screen.first || p.screenH != screen.second)
                 if (wrongSize || p.x !in 0 until screen.first || p.y !in 0 until screen.second) {
                     schedule.defer(p.id, now, SCREEN_CHECK_MS)

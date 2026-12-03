@@ -177,10 +177,7 @@ class OverlayService : Service() {
             gravity = Gravity.TOP or Gravity.START
             x = 24
             y = 320
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                layoutInDisplayCutoutMode =
-                    WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
-            }
+            coverDisplayCutout()
         }
 
         // O clique passa pelo performClick para o TalkBack e o acesso por
@@ -329,10 +326,7 @@ class OverlayService : Service() {
             PixelFormat.TRANSLUCENT
         ).apply {
             gravity = Gravity.TOP or Gravity.START
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                layoutInDisplayCutoutMode =
-                    WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
-            }
+            coverDisplayCutout()
         }
 
         p.touchArea.setOnTouchListener { _, e ->
@@ -522,5 +516,19 @@ class OverlayService : Service() {
 
     private fun toast(msg: String) {
         Toast.makeText(applicationContext, msg, Toast.LENGTH_SHORT).show()
+    }
+
+    /**
+     * A janela precisa cobrir a tela inteira, inclusive o recorte da câmera, para
+     * as coordenadas da mira baterem com as do toque. SHORT_EDGES foi descontinuado
+     * no Android 15; ALWAYS existe desde o Android 11.
+     */
+    private fun WindowManager.LayoutParams.coverDisplayCutout() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            @Suppress("DEPRECATION")
+            layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+        }
     }
 }

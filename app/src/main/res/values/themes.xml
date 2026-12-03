@@ -5,7 +5,6 @@
         <item name="colorPrimary">@color/brand</item>
         <item name="colorOnPrimary">@color/on_brand</item>
         <item name="colorSecondary">@color/brand_dim</item>
-        <item name="android:statusBarColor" tools:targetApi="21">@android:color/transparent</item>
     </style>
 
     <style name="Theme.Transparent" parent="Theme.Material3.DayNight.NoActionBar">
